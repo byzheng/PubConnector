@@ -242,7 +242,10 @@ async function performBibtexRequest(request) {
     try {
         const response = await fetch(request.zoteroRPC, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
             body: JSON.stringify({
                 "jsonrpc": "2.0",
                 "method": request.method,
