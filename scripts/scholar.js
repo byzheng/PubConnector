@@ -97,7 +97,7 @@ async function Scholar(options) {
                 "tw-svg-small");
             const tags = tw.parseStringArray(tiddler.tags || []);
             if (tags.some(tag => highlightTags.has(tag))) {
-                span.classList.add("tw-scholar-highlight");
+                span.classList.add("tw-highlight");
                 span.title = "Highlighted TiddlyWiki tag";
             }
             var qry = "div.gs_fl, h3.gs_ora_tt";

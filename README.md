@@ -73,6 +73,8 @@ In any pages which can find an **DOI**.
 * A link to open first PDF file in a Zotero Item  by matching **DOI**
 * links above author list back to TiddlyWiki for all tags with tag `Colleague`, `Domain` and `Place`
 
+The **Highlight Tags** filter also highlights the TiddlyWiki banner icon when the publication has
+one of the returned tag tiddlers. The collapsed banner is highlighted as well.
 
 <img width="336" alt="image" src="https://github.com/user-attachments/assets/bb964b84-1630-473d-bb99-fc7c8349e600">
 

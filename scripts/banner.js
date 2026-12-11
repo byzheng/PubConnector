@@ -10,7 +10,7 @@ async function Banner(options) {
     const this_icon = Icon(options);
     const this_href = window.location.href;
     const bannerStyleText = await loadBannerStyles();
-    let this_container, this_shadow, this_panel, this_content, this_toggle, this_tiddler, collapseTimer, attentionTimer, expandedWidth, resizeObserver, publisherRenderToken = 0;
+    let this_container, this_shadow, this_panel, this_content, this_toggle, this_tiddler, collapseTimer, attentionTimer, expandedWidth, resizeObserver, highlightTagsPromise, publisherRenderToken = 0;
 
     async function loadBannerStyles() {
         const cssUrl = chrome.runtime.getURL("styles/bibtex.css");
@@ -150,7 +150,8 @@ async function Banner(options) {
         }
         this_panel.classList.toggle("tw-banner-collapsed", collapsed);
         this_toggle.setAttribute("aria-expanded", String(!collapsed));
-        this_toggle.title = collapsed ? "Expand PubConnector banner" : "Collapse PubConnector banner";
+        const action = collapsed ? "Expand PubConnector banner" : "Collapse PubConnector banner";
+        this_toggle.title = action + (this_toggle.classList.contains("tw-highlight") ? " (highlighted TiddlyWiki tag)" : "");
         if (collapsed) {
             this_panel.style.width = "";
             if (!suppressAttention) {
@@ -195,15 +196,38 @@ async function Banner(options) {
             initContainer();
         }
 
-        this_tiddler = await this_tw.getTiddlerByDOI(doi);
+        const tiddler = await this_tw.getTiddlerByDOI(doi);
         if (renderToken !== publisherRenderToken) {
             return;
         }
+        let highlighted = false;
+        if (tiddler) {
+            if (!highlightTagsPromise) {
+                highlightTagsPromise = getHighlightTags(this_options, this_tw);
+            }
+            const highlightTags = await highlightTagsPromise;
+            if (renderToken !== publisherRenderToken) {
+                return;
+            }
+            const tags = this_tw.parseStringArray(tiddler.tags || []);
+            highlighted = tags.some(tag => highlightTags.has(tag));
+        }
+        this_tiddler = tiddler;
         clearContent();
+        this_toggle.classList.toggle("tw-highlight", highlighted);
+        this_toggle.setAttribute("aria-label", highlighted
+            ? "Toggle PubConnector banner (highlighted TiddlyWiki tag)"
+            : "Toggle PubConnector banner");
+        const action = isCollapsed() ? "Expand PubConnector banner" : "Collapse PubConnector banner";
+        this_toggle.title = action + (highlighted ? " (highlighted TiddlyWiki tag)" : "");
 
         if (this_tiddler) {
             setToggleIcon("images/Tiddlywiki.svg", "PubConnector");
-            this_icon.openTwItem(this_tiddler.title);
+            const link = this_icon.openTwItem(this_tiddler.title);
+            if (highlighted) {
+                link.classList.add("tw-highlight");
+                link.title = "Highlighted TiddlyWiki tag";
+            }
             this_icon.copyTwCitation(this_tiddler.title);
             this_icon.scholarSearchDOI(doi);
             //this_icon.scopusItem(doi, this_tiddler["scopus-eid"]);

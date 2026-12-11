@@ -57,7 +57,7 @@ test("Scholar highlights icons using the titles returned by the configured filte
         const scholar = await context.Scholar({ tiddlywikihost: "http://localhost:8080", highlighttags: filter });
         await scholar.execute();
         return { filters, icons: allIcons.map(icon => ({
-            highlighted: icon.classes.has("tw-scholar-highlight"),
+            highlighted: icon.classes.has("tw-highlight"),
             title: icon.title
         })) };
     }
