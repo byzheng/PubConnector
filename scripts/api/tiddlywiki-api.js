@@ -335,13 +335,13 @@ export function Tiddlywiki(host) {
         if (typeof value === "string") {
             const memberRegExp = /(?:^|[^\S\xA0])(?:\[\[(.*?)\]\])(?=[^\S\xA0]|$)|([\S\xA0]+)/mg;
             const results = [];
-            const names = {};
+            const names = Object.create(null);
             let match;
             do {
                 match = memberRegExp.exec(value);
                 if (match) {
                     const item = match[1] || match[2];
-                    if (item !== undefined && (!names.hasOwnProperty(item) || allowDuplicate)) {
+                    if (item !== undefined && (!Object.prototype.hasOwnProperty.call(names, item) || allowDuplicate)) {
                         results.push(item);
                         names[item] = true;
                     }

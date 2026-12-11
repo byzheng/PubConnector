@@ -155,6 +155,54 @@ function Icon(options, container) {
         createElementByURL(url, "images/LinkOut.svg", container);
     }
 
+    function addDefaultTags(title, container, tw_api, onTagged, img_class = "tw-svg") {
+        const tags = tw_api.parseStringArray(this_options.defaulttags || "");
+        if (tags.length === 0) {
+            return;
+        }
+        const button = document.createElement("button");
+        button.type = "button";
+        button.classList.add("tw-icon", "tw-default-tags");
+        button.title = "Add default tags";
+        button.setAttribute("aria-label", "Add default tags");
+        const img = document.createElement("img");
+        img.src = chrome.runtime.getURL("images/TagPlus.svg");
+        img.alt = "";
+        img.classList.add(img_class);
+        button.appendChild(img);
+        button.addEventListener("click", async function () {
+            if (button.disabled) {
+                return;
+            }
+            button.disabled = true;
+            try {
+                await tw_api.putTiddler(title, tags);
+            } catch (error) {
+                console.error("Failed to add default tags:", error);
+                const message = error instanceof Error ? error.message : String(error);
+                showNotification(`Failed to add default tags: ${message}`, 4000);
+                button.disabled = false;
+                return;
+            }
+            showNotification("Default tags added.", 2000);
+            try {
+                if (typeof onTagged === "function") {
+                    await onTagged(tags);
+                }
+            } catch (error) {
+                console.error("Default tags were added, but refresh failed:", error);
+                const message = error instanceof Error ? error.message : String(error);
+                showNotification(`Default tags added, but refresh failed: ${message}`, 4000);
+            } finally {
+                button.disabled = false;
+            }
+        });
+        if (container || this_container) {
+            (container || this_container).appendChild(button);
+        }
+        return button;
+    }
+
     function saveTwItem(doi, container, tw_api, onSaved) {
         const elements = createElementByURL("#", "images/Save.svg", container)
         let isSaving = false;
@@ -166,19 +214,35 @@ function Icon(options, container) {
             }
             isSaving = true;
             showNotification("Saving to TiddlyWiki. Don't leave this page until the save is complete by TiddlyWiki and SingleFile...", 2000);
+            let savedTitle;
+            let tagError;
             try {
-                const savedTitle = await importBibtexToTiddlyWikiByDOI(doi, this_options, tw_api);
+                savedTitle = await importBibtexToTiddlyWikiByDOI(doi, this_options, tw_api);
                 if (!savedTitle) {
                     showNotification("Save failed. Check the console for details.", 4000);
                     return;
                 }
+                const tags = tw_api.parseStringArray(this_options.defaulttags || "");
+                if (tags.length > 0) {
+                    try {
+                        await tw_api.putTiddler(savedTitle, tags);
+                    } catch (error) {
+                        console.error("Publication saved, but adding default tags failed:", error);
+                        tagError = error;
+                    }
+                }
                 if (typeof onSaved === "function") {
                     await onSaved(savedTitle);
+                }
+                if (tagError) {
+                    const message = tagError instanceof Error ? tagError.message : String(tagError);
+                    showNotification(`Publication saved, but adding default tags failed: ${message}`, 4000);
                 }
             } catch (error) {
                 console.error("Failed to save DOI to TiddlyWiki:", error);
                 const message = error instanceof Error ? error.message : String(error);
-                showNotification(`Save failed: ${message}`, 4000);
+                const tagMessage = tagError ? ` Adding default tags also failed: ${tagError instanceof Error ? tagError.message : String(tagError)}` : "";
+                showNotification(savedTitle ? `Publication saved, but refresh failed: ${message}.${tagMessage}` : `Save failed: ${message}`, 4000);
             } finally {
                 isSaving = false;
             }
@@ -244,6 +308,7 @@ function Icon(options, container) {
         scopusItem,
         lensItem,
         publisherByDOI,
+        addDefaultTags,
         saveTwItem,
         zeteroItem,
         zeteroPDF,

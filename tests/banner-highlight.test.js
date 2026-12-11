@@ -47,6 +47,7 @@ test("publisher banner highlights matching tags, including after saving, and cle
     let tiddler;
     let filterCalls = 0;
     let onSaved;
+    let onTagged;
     let iconContainer;
     const tw = {
         parseStringArray,
@@ -60,6 +61,11 @@ test("publisher banner highlights matching tags, including after saving, and cle
     const icon = {
         setContainer: container => { iconContainer = container; },
         openTwItem: () => iconContainer.appendChild(new Element("a")),
+        addDefaultTags: (title, container, api, callback) => {
+            assert.equal(title, tiddler.title);
+            assert.equal(api, tw);
+            onTagged = callback;
+        },
         saveTwItem: (doi, container, api, callback) => { onSaved = callback; },
         copyTwCitation() {},
         scholarSearchDOI() {},
@@ -105,7 +111,7 @@ test("publisher banner highlights matching tags, including after saving, and cle
     assert.equal(iconContainer.children[0].classList.contains("tw-highlight"), true);
 
     tiddler = { title: "Other", tags: ["Climate Change Extended"] };
-    await banner.publisher("10.1234/example");
+    await onTagged();
     assert.equal(filterCalls, 1);
     assert.equal(toggle.classList.contains("tw-highlight"), false);
     assert.doesNotMatch(toggle.attributes["aria-label"], /highlighted/);

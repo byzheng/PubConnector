@@ -12,8 +12,9 @@ test("Scholar highlights icons using the titles returned by the configured filte
     const api = await import(`data:text/javascript;base64,${Buffer.from(apiSource).toString("base64")}`);
     const parseStringArray = api.Tiddlywiki().parseStringArray;
 
-    async function run(filter, resultTitles, itemTags) {
+    async function run(filter, resultTitles, itemTags, clickTags) {
         const icons = [];
+        const actions = [];
         const items = itemTags.map((tags, index) => {
             const icon = { classes: new Set(), title: "" };
             icon.classList = { add: name => icon.classes.add(name) };
@@ -43,7 +44,12 @@ test("Scholar highlights icons using the titles returned by the configured filte
             document: { querySelectorAll: () => items },
             dynamicLoadScript: async script => script.includes("tiddlywiki-api") ? { Tiddlywiki: () => tw } : {},
             Hidden: () => ({ has: () => false, create: () => {} }),
-            Icon: () => ({ openTwItem: () => icons.shift() }),
+            Icon: () => ({
+                openTwItem: () => icons.shift(),
+                addDefaultTags: (title, target, api, callback, size) => {
+                    actions.push({ title, target, api, callback, size });
+                }
+            }),
             setItemStyle: () => {}
         };
         vm.createContext(context);
@@ -56,7 +62,10 @@ test("Scholar highlights icons using the titles returned by the configured filte
         const allIcons = [...icons];
         const scholar = await context.Scholar({ tiddlywikihost: "http://localhost:8080", highlighttags: filter });
         await scholar.execute();
-        return { filters, icons: allIcons.map(icon => ({
+        if (clickTags) {
+            await actions[0].callback(clickTags);
+        }
+        return { filters, actions, icons: allIcons.map(icon => ({
             highlighted: icon.classes.has("tw-highlight"),
             title: icon.title
         })) };
@@ -74,10 +83,63 @@ test("Scholar highlights icons using the titles returned by the configured filte
     assert.equal(empty.icons[0].highlighted, false);
     const noMatches = await run(filter, [], [["Reading"]]);
     assert.equal(noMatches.icons[0].highlighted, false);
+    const tagged = await run(filter, ["Reading"], [["Other"]], ["Reading"]);
+    assert.equal(tagged.actions[0].title, "Publication");
+    assert.equal(tagged.actions[0].size, "tw-svg-small");
+    assert.equal(tagged.icons[0].highlighted, true);
+});
+
+test("Scholar author publication rows receive the default-tags action", async () => {
+    let action;
+    let actionCreated;
+    const actionReady = new Promise(resolve => { actionCreated = resolve; });
+    const target = { textContent: "2025", appendChild: () => {} };
+    const title = { textContent: "Publication", nextElementSibling: null, getAttribute: () => "/citation" };
+    const item = {
+        querySelector: selector => ({
+            "td.gsc_a_t > a": title,
+            "td.gsc_a_c > a": { getAttribute: () => "https://scholar.google.com/citations?cites=123" },
+            "td.gsc_a_y": target
+        })[selector]
+    };
+    const tw = {
+        getTiddlerByFilter: async () => ({ title: "Publication", tags: ["Colleague"] }),
+        saveScholarAuthorCites: async () => {}
+    };
+    const context = {
+        window: { location: { href: "https://scholar.google.com/citations?user=author" } },
+        URL,
+        document: {
+            querySelector: () => null,
+            querySelectorAll: selector => selector === "tr.gsc_a_tr" ? [item] : []
+        },
+        MutationObserver: class { observe() {} },
+        dynamicLoadScript: async script => script.includes("tiddlywiki-api") ? { Tiddlywiki: () => tw } : {},
+        Banner: async () => ({ colleague: async () => {}, tiddler: () => ({ title: "Colleague" }) }),
+        Hidden: () => ({ has: () => false, create: () => {} }),
+        Icon: () => ({
+            openTwItem: () => ({}),
+            addDefaultTags: (title, container, api, callback, size) => {
+                action = { title, container, api, size };
+                actionCreated();
+            }
+        }),
+        setItemStyle: () => {},
+        console
+    };
+    vm.createContext(context);
+    vm.runInContext(read("scripts/scholar.js"), context);
+    const scholar = await context.Scholar({ tiddlywikihost: "http://localhost:8080", defaulttags: "Reading" });
+    await scholar.execute();
+    await actionReady;
+    assert.equal(action.title, "Publication");
+    assert.equal(action.container, target);
+    assert.equal(action.api, tw);
+    assert.equal(action.size, "tw-svg-small");
 });
 
 test("highlight tags are restored, saved, and reset with extension options", () => {
-    const ids = ["tiddlywikihost", "zoterohost", "singlefileid", "highlighttags", "status", "save", "reset"];
+    const ids = ["tiddlywikihost", "zoterohost", "singlefileid", "highlighttags", "defaulttags", "status", "save", "reset"];
     const elements = Object.fromEntries(ids.map(id => [id, {
         value: "",
         textContent: "",
@@ -95,13 +157,18 @@ test("highlight tags are restored, saved, and reset with extension options", () 
     vm.runInNewContext(read("scripts/options.js"), { document, chrome, setTimeout: () => {} });
     document.DOMContentLoaded();
     assert.equal(elements.highlighttags.value, "Reading [[To Read]]");
+    assert.equal(elements.defaulttags.value, "");
     elements.highlighttags.value = "Important";
+    elements.defaulttags.value = "[[Tag 1]] Tag2";
     elements.save.click();
     assert.equal(stored.highlighttags, "Important");
+    assert.equal(stored.defaulttags, "[[Tag 1]] Tag2");
     document.DOMContentLoaded();
     assert.equal(elements.highlighttags.value, "Important");
+    assert.equal(elements.defaulttags.value, "[[Tag 1]] Tag2");
     elements.reset.click();
     assert.equal(stored.highlighttags, "");
+    assert.equal(stored.defaulttags, "");
     document.DOMContentLoaded();
     assert.equal(elements.highlighttags.value, "");
 });
@@ -120,6 +187,7 @@ test("content options use the general setting and preserve the previous setting"
     vm.createContext(context);
     vm.runInContext(read("scripts/content.js"), context);
     assert.equal((await context.loadOptions()).highlighttags, "");
+    assert.equal((await context.loadOptions()).defaulttags, "");
     stored = { scholarhighlighttags: "Reading" };
     assert.equal((await context.loadOptions()).highlighttags, "Reading");
     stored.highlighttags = "";

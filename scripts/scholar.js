@@ -93,7 +93,8 @@ async function Scholar(options) {
             if (!tiddler) {
                 continue;
             }
-            var span = Icon(this_options).openTwItem(tiddler.title, undefined,
+            const icon = Icon(this_options);
+            var span = icon.openTwItem(tiddler.title, undefined,
                 "tw-svg-small");
             const tags = tw.parseStringArray(tiddler.tags || []);
             if (tags.some(tag => highlightTags.has(tag))) {
@@ -106,6 +107,12 @@ async function Scholar(options) {
                 continue;
             }
             target.appendChild(span);
+            icon.addDefaultTags(tiddler.title, target, tw, addedTags => {
+                if (addedTags.some(tag => highlightTags.has(tag))) {
+                    span.classList.add("tw-highlight");
+                    span.title = "Highlighted TiddlyWiki tag";
+                }
+            }, "tw-svg-small");
             // Update authors for this item
             const authorLinks = items[i].querySelectorAll('a');
             authorLinks.forEach(async link => {
@@ -157,7 +164,8 @@ async function Scholar(options) {
                 continue;
             }
 
-            var span = Icon(this_options).openTwItem(tiddler.title, undefined,
+            const icon = Icon(this_options);
+            var span = icon.openTwItem(tiddler.title, undefined,
                 "tw-svg-small");
             var qry = "td.gsc_a_y";
 
@@ -172,6 +180,7 @@ async function Scholar(options) {
                 await tw.putTiddler(tiddler.title, tags = mergedTags, fields = []);
             }
             target.appendChild(span);
+            icon.addDefaultTags(tiddler.title, target, tw, undefined, "tw-svg-small");
             setItemStyle(items[i]);
         }
     }

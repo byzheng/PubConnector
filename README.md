@@ -54,6 +54,13 @@ Before using **PubConnector**, ensure that your TiddlyWiki and Zotero are proper
 
 After completing these prerequisites, **PubConnector** will be ready to link your references across TiddlyWiki, Zotero, and other platforms.  
 
+### Default tags
+
+In the extension options, **Default Tags** accepts a TiddlyWiki list such as `[[Tag 1]] Tag2`.
+It is empty by default. When set, these tags are added when saving a publication from a publisher
+page, and an add-tags button appears for existing publications on publisher and Google Scholar
+pages. Existing tags are preserved. Refresh the page after changing the option.
+
 ## Connect to scholar websites
 
 **PubConnector** renders a banner at the top right corner of webpages depending on domains. The icons depend on whether TiddlyWiki and Zotero Servers are available.

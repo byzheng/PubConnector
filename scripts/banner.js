@@ -228,6 +228,9 @@ async function Banner(options) {
                 link.classList.add("tw-highlight");
                 link.title = "Highlighted TiddlyWiki tag";
             }
+            this_icon.addDefaultTags(this_tiddler.title, undefined, this_tw, async function () {
+                await rebuildPublisher(doi, true);
+            });
             this_icon.copyTwCitation(this_tiddler.title);
             this_icon.scholarSearchDOI(doi);
             //this_icon.scopusItem(doi, this_tiddler["scopus-eid"]);

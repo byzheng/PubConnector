@@ -1,0 +1,157 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+const root = path.join(__dirname, "..");
+const read = file => fs.readFileSync(path.join(root, file), "utf8");
+
+function setup(defaulttags) {
+    class Element {
+        constructor(tag) {
+            this.tagName = tag;
+            this.children = [];
+            this.attributes = {};
+            this.events = {};
+            this.style = {};
+            this.classList = { add: () => {} };
+        }
+        appendChild(child) { this.children.push(child); return child; }
+        setAttribute(name, value) { this.attributes[name] = value; }
+        addEventListener(name, callback) { this.events[name] = callback; }
+    }
+
+    let tiddler = { title: "Publication", tags: "[[Tag 1]] Existing", text: "existing content" };
+    let requests = [];
+    let failPut = false;
+    let releasePut;
+    let holdPut = false;
+    const body = new Element("body");
+    const context = {
+        window: { location: { href: "https://example.com/article", protocol: "https:" } },
+        document: {
+            body,
+            createElement: tag => new Element(tag),
+            getElementById: id => body.children.find(child => child.id === id)
+        },
+        chrome: { runtime: {
+            getURL: value => value,
+            sendMessage: (request, callback) => {
+                requests.push(request);
+                if (request.method === "GET") {
+                    callback({ success: true, data: tiddler });
+                } else if (failPut) {
+                    callback({ success: false, error: "Write denied" });
+                } else {
+                    const complete = () => {
+                        tiddler = request.data;
+                        callback({ success: true, data: null });
+                    };
+                    if (holdPut) releasePut = complete;
+                    else complete();
+                }
+            }
+        } },
+        URL,
+        setTimeout: () => 1,
+        clearTimeout: () => {},
+        console: { error: () => {} },
+        importBibtexToTiddlyWikiByDOI: async () => "Publication"
+    };
+    vm.createContext(context);
+    vm.runInContext(read("scripts/api/tiddlywiki-api.js").replace("export function Tiddlywiki", "function Tiddlywiki"), context);
+    vm.runInContext(read("scripts/icon.js"), context);
+    const tw = context.Tiddlywiki("http://localhost:8080");
+    const container = new Element("div");
+    const icon = context.Icon({ tiddlywikihost: "http://localhost:8080", defaulttags }, container);
+    return {
+        tw, icon, container, context,
+        tiddler: () => tiddler,
+        requests: () => requests,
+        notification: () => body.children.find(child => child.id === "tw-notification"),
+        setFailPut: value => { failPut = value; },
+        setHoldPut: value => { holdPut = value; },
+        releasePut: () => releasePut()
+    };
+}
+
+test("add-tags button parses TiddlyWiki lists, merges existing tags, and prevents duplicate writes", async () => {
+    const env = setup("[[Tag 1]] Tag2 [[Tag 1]]");
+    let callbackTags;
+    const button = env.icon.addDefaultTags("Publication", undefined, env.tw, tags => { callbackTags = tags; }, "tw-svg-small");
+    assert.equal(button.tagName, "button");
+    assert.equal(button.attributes["aria-label"], "Add default tags");
+    assert.equal(env.container.children[0], button);
+
+    env.setHoldPut(true);
+    const first = button.events.click();
+    await Promise.resolve();
+    assert.equal(button.disabled, true);
+    await button.events.click();
+    assert.equal(env.requests().filter(request => request.method === "PUT").length, 1);
+    env.releasePut();
+    await first;
+    assert.equal(button.disabled, false);
+    assert.deepEqual(Array.from(callbackTags), ["Tag 1", "Tag2"]);
+    assert.deepEqual(Array.from(env.tiddler().tags), ["Tag 1", "Existing", "Tag2"]);
+    assert.equal(env.tiddler().text, "existing content");
+    assert.equal(env.notification().textContent, "Default tags added.");
+});
+
+test("default tag lists support names that match object properties", async () => {
+    const env = setup("hasOwnProperty __proto__ hasOwnProperty __proto__");
+    const button = env.icon.addDefaultTags("Publication", undefined, env.tw);
+    await button.events.click();
+    assert.deepEqual(Array.from(env.tiddler().tags), ["Tag 1", "Existing", "hasOwnProperty", "__proto__"]);
+});
+
+test("empty tags hide the action and failed writes report an error", async () => {
+    const empty = setup("");
+    assert.equal(empty.icon.addDefaultTags("Publication", undefined, empty.tw), undefined);
+    assert.equal(empty.container.children.length, 0);
+    assert.equal(empty.requests().length, 0);
+
+    const env = setup("Tag2");
+    env.setFailPut(true);
+    let refreshed = false;
+    const button = env.icon.addDefaultTags("Publication", undefined, env.tw, () => { refreshed = true; });
+    await button.events.click();
+    assert.equal(refreshed, false);
+    assert.equal(button.disabled, false);
+    assert.match(env.notification().textContent, /Failed to add default tags: Write denied/);
+    assert.equal(env.tiddler().tags, "[[Tag 1]] Existing");
+});
+
+test("a successful tag update reports a refresh failure without claiming the write failed", async () => {
+    const env = setup("Tag2");
+    const button = env.icon.addDefaultTags("Publication", undefined, env.tw, () => {
+        throw new Error("Refresh unavailable");
+    });
+    await button.events.click();
+    assert.deepEqual(Array.from(env.tiddler().tags), ["Tag 1", "Existing", "Tag2"]);
+    assert.equal(button.disabled, false);
+    assert.match(env.notification().textContent, /Default tags added, but refresh failed: Error: Refresh unavailable/);
+});
+
+test("saving a publication adds default tags and reports partial failures", async () => {
+    const env = setup("[[Tag 1]] Tag2");
+    let refreshed;
+    env.icon.saveTwItem("10.1234/example", undefined, env.tw, title => { refreshed = title; });
+    await env.container.children[0].events.click({ preventDefault() {} });
+    assert.equal(refreshed, "Publication");
+    assert.deepEqual(Array.from(env.tiddler().tags), ["Tag 1", "Existing", "Tag2"]);
+
+    const empty = setup("");
+    empty.icon.saveTwItem("10.1234/example", undefined, empty.tw);
+    await empty.container.children[0].events.click({ preventDefault() {} });
+    assert.equal(empty.requests().length, 0);
+
+    const failed = setup("Tag2");
+    failed.setFailPut(true);
+    let updated = false;
+    failed.icon.saveTwItem("10.1234/example", undefined, failed.tw, () => { updated = true; });
+    await failed.container.children[0].events.click({ preventDefault() {} });
+    assert.equal(updated, true);
+    assert.match(failed.notification().textContent, /Publication saved, but adding default tags failed: Write denied/);
+});

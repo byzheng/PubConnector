@@ -6,7 +6,8 @@ function loadOptions() {
             zoterohost: 'http://localhost:23119/api/',
             singlefileid: '',
             highlighttags: null,
-            scholarhighlighttags: ''
+            scholarhighlighttags: '',
+            defaulttags: ''
         }, (items) => {
             items.highlighttags = items.highlighttags === null ? items.scholarhighlighttags : items.highlighttags;
             resolve(items);

@@ -101,6 +101,25 @@
   max-width: none;
 }
 
+.tw-icon.tw-default-tags {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.tw-icon.tw-default-tags:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.tw-icon.tw-default-tags:focus-visible {
+  outline: 2px solid #557d9b;
+  outline-offset: 2px;
+}
+
 .tw-icon.tw-highlight {
   background: rgba(112, 150, 179, 0.2);
   border-radius: 4px;
