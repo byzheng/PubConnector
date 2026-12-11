@@ -80,6 +80,7 @@ async function Scholar(options) {
 
     async function processScholarItems() {
         var items = document.querySelectorAll("div.gs_r.gs_or.gs_scl, div.gs_ora");
+        const highlightTags = await getHighlightTags(this_options, tw);
         for (let i = 0; i < items.length; i++) {
             const hidden = Hidden();
             // skip if already added
@@ -94,6 +95,11 @@ async function Scholar(options) {
             }
             var span = Icon(this_options).openTwItem(tiddler.title, undefined,
                 "tw-svg-small");
+            const tags = tw.parseStringArray(tiddler.tags || []);
+            if (tags.some(tag => highlightTags.has(tag))) {
+                span.classList.add("tw-scholar-highlight");
+                span.title = "Highlighted TiddlyWiki tag";
+            }
             var qry = "div.gs_fl, h3.gs_ora_tt";
             let target = items[i].querySelector(qry);
             if (!target) {

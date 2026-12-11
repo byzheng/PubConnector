@@ -113,6 +113,12 @@ In author profile page with **user** in url,
 In all pages with item lists, e.g. author profile, search and citation, any items with matching **cid** or **cites** in field `scholar-cid` 
 or `scholar-cites`, respetively will be highlighed with an icon link back to Tiddlywiki. 
 
+To distinguish search results whose tiddlers have specific tags, enter a TiddlyWiki filter in
+**Highlight Tags**, for example `[[APSIM]taggingtree[]tag[Domain]]`. The filter returns tag
+tiddlers; a publication with any of their titles as a tag gets a highlighted TiddlyWiki icon.
+The setting is empty by default. Refresh the Scholar page after changing it or its filter results.
+This highlight applies to search and citation results, not author profile publication lists.
+
 ## Send image to TiddlyWiki
 
 ## Installation

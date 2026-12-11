@@ -239,6 +239,14 @@ async function getColleague(id, type, host) {
 
 
 
+// Returns the titles selected by the configured highlight filter as a set.
+async function getHighlightTags(options, tw) {
+    const filter = (options.highlighttags || "").trim();
+    return filter
+        ? new Set((await tw.getTiddlers(filter)).map(tiddler => tiddler.title))
+        : new Set();
+}
+
 function setItemStyle(item) {
     item.style.background = "#e6e6e666";
     item.style["box-shadow"] = "0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19)";

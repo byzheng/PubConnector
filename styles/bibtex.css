@@ -259,6 +259,18 @@
     height: 24px;
 }
 
+.tw-icon.tw-scholar-highlight {
+    display: inline-flex;
+    background: #fff3bf;
+    border: 2px solid #b75a00;
+    border-radius: 6px;
+    padding: 2px;
+}
+
+.tw-icon.tw-scholar-highlight .tw-svg-small {
+    filter: invert(32%) sepia(95%) saturate(1800%) hue-rotate(10deg);
+}
+
 
 .tw-svg-inline {
   height: 1em !important;  

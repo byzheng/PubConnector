@@ -4,8 +4,13 @@ function loadOptions() {
         chrome.storage.sync.get({
             tiddlywikihost: 'http://localhost:8080',
             zoterohost: 'http://localhost:23119/api/',
-            singlefileid: ''
-        }, resolve);
+            singlefileid: '',
+            highlighttags: null,
+            scholarhighlighttags: ''
+        }, (items) => {
+            items.highlighttags = items.highlighttags === null ? items.scholarhighlighttags : items.highlighttags;
+            resolve(items);
+        });
     });
 }
 

@@ -2,18 +2,21 @@
 const defaultConfig = { 
   tiddlywikihost: 'http://localhost:8080',
   zoterohost: 'http://localhost:23119/api/',
-  singlefileid: ''
+  singlefileid: '',
+  highlighttags: ''
 };
 const saveOptions = () => {
   const tiddlywikihost = document.getElementById('tiddlywikihost').value;
   const zoterohost = document.getElementById('zoterohost').value;
   const singlefileid = document.getElementById('singlefileid').value;
+  const highlighttags = document.getElementById('highlighttags').value;
 
   chrome.storage.sync.set(
     { 
       tiddlywikihost: tiddlywikihost,
       zoterohost: zoterohost,
-      singlefileid: singlefileid
+      singlefileid: singlefileid,
+      highlighttags: highlighttags
     },
     () => {
       // Update status to let user know options were saved.
@@ -30,11 +33,12 @@ const saveOptions = () => {
 // stored in chrome.storage.
 const restoreOptions = () => {
   chrome.storage.sync.get(
-    defaultConfig,
+    { ...defaultConfig, highlighttags: null, scholarhighlighttags: '' },
     (items) => {
       document.getElementById('tiddlywikihost').value = items.tiddlywikihost;
       document.getElementById('zoterohost').value = items.zoterohost;
       document.getElementById('singlefileid').value = items.singlefileid;
+      document.getElementById('highlighttags').value = items.highlighttags === null ? items.scholarhighlighttags : items.highlighttags;
     }
   );
 };
@@ -43,6 +47,7 @@ const resetOptions = () => {
   document.getElementById('tiddlywikihost').value = defaultConfig.tiddlywikihost;
   document.getElementById('zoterohost').value = defaultConfig.zoterohost;
   document.getElementById('singlefileid').value = defaultConfig.singlefileid;
+  document.getElementById('highlighttags').value = defaultConfig.highlighttags;
   saveOptions();
 };
 
