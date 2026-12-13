@@ -49,6 +49,13 @@ chrome.runtime.onMessage.addListener(
             return true;
         }
 
+        if (request.from === "saveSingleFileToTiddlyWiki") {
+            saveSingleFileToTiddlyWiki(request, sender)
+                .then(() => sendResponse({ success: true }))
+                .catch(error => sendResponse({ success: false, error: error.message }));
+            return true;
+        }
+
         if (request.from === "fetchBibtexData") {
             performBibtexRequest(request)
                 .then(response => {
@@ -75,6 +82,42 @@ chrome.runtime.onMessage.addListener(
             return true;
         }
     });
+
+async function saveSingleFileToTiddlyWiki(request, sender) {
+    if (sender.tab?.id === undefined || !sender.url) {
+        throw new Error("Source tab or URL is unavailable");
+    }
+
+    const captured = await chrome.runtime.sendMessage(request.singlefileid, {
+        method: "capture-page",
+        tabId: sender.tab.id
+    });
+    if (typeof captured?.content !== "string" || !captured.content) {
+        throw new Error("SingleFile did not return HTML content");
+    }
+
+    const tab = await chrome.tabs.get(sender.tab.id);
+    if (tab.url !== sender.url) {
+        throw new Error("Source tab navigated before the capture completed");
+    }
+
+    const form = new FormData();
+    form.append("url", sender.url);
+    form.append("file", new Blob([captured.content], { type: "text/html" }), "page.html");
+    const url = new URL("/literature/upload-html", request.tiddlywikihost);
+    const response = await fetch(url.href, {
+        method: "POST",
+        headers: { "x-requested-with": "TiddlyWiki" },
+        body: form
+    });
+    if (!response.headers.get("content-type")?.includes("application/json")) {
+        throw new Error(`HTML upload returned an invalid response (HTTP ${response.status})`);
+    }
+    const result = await response.json();
+    if (!response.ok || result?.status !== "success") {
+        throw new Error(result?.message || `HTML upload failed (HTTP ${response.status})`);
+    }
+}
 
 
 // Popup menu

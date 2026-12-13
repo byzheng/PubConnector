@@ -69,8 +69,19 @@ async function importBibtexToTiddlyWikiByDOI(doi, options, tw_api) {
     // trigger single file save
     const singlefileid = options.singlefileid;
     if (singlefileid) {
-        console.info('Requesting SingleFile page save', { doi, foundCiteKey });
-        chrome.runtime.sendMessage(singlefileid, "save-page")
+        console.info('Requesting SingleFile page capture', { doi, foundCiteKey });
+        try {
+            const result = await chrome.runtime.sendMessage({
+                from: "saveSingleFileToTiddlyWiki",
+                singlefileid,
+                tiddlywikihost: options.tiddlywikihost
+            });
+            if (!result?.success) {
+                throw new Error(result?.error || "No response from the capture request");
+            }
+        } catch (error) {
+            throw new Error(`TiddlyWiki entry saved, but SingleFile capture or upload failed: ${error.message}`);
+        }
     }
     // Pause for 1 second before proceeding
     console.info('Completed DOI import to TiddlyWiki', { doi, foundCiteKey });

@@ -57,6 +57,10 @@ Before using **PubConnector**, ensure that your TiddlyWiki and Zotero are proper
    - The connector must allow external messages from PubConnector. On a publisher page, PubConnector waits for the connector to save the page before importing its Zotero item into TiddlyWiki. A failed or partial save stops the import; attachment failures are logged in the page console.
    - Leave the ID empty to keep the existing behavior of importing an item already in Zotero. Refresh the page after changing the option.
 
+3. **Optional SingleFile capture**:
+   - Enter the SingleFile extension ID in PubConnector options and approve PubConnector in SingleFile's external capture API when prompted.
+   - After importing a publication, PubConnector captures the original tab and uploads its HTML to `/literature/upload-html` on the configured TiddlyWiki Host. This requires the TW-PubConnector upload route. Switching tabs is safe, but do not navigate away from or close the original tab until the save finishes.
+
 After completing these prerequisites, **PubConnector** will be ready to link your references across TiddlyWiki, Zotero, and other platforms.  
 
 ### Default tags
