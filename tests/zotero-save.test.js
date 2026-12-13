@@ -106,17 +106,17 @@ test("import reports actual Zotero, BibTeX, TiddlyWiki and SingleFile stages", a
     const result = await context.importBibtexToTiddlyWikiByDOI("doi", {
         zoteroconnectorid: "connector", zoterohost: "http://localhost/api/",
         singlefileid: "singlefile", tiddlywikihost: "http://localhost"
-    }, { addNewBibtex: async () => {} }, message => stages.push(message));
+    }, { addNewBibtex: async () => {} }, (message, step) => stages.push([message, step]));
     assert.equal(result, "cite");
     assert.deepEqual(stages, [
-        "Checking Zotero for this DOI...",
-        "Saving the page to Zotero...",
-        "Checking Zotero for the saved item...",
-        "Retrieving the Better BibTeX citation key...",
-        "Retrieving the BibTeX entry...",
-        "Saving the BibTeX entry to TiddlyWiki...",
-        "Opening the saved TiddlyWiki entry...",
-        "Capturing and uploading the page with SingleFile. Approve the request in SingleFile if prompted..."
+        ["Checking Zotero for this DOI...", 1],
+        ["Saving the page to Zotero...", 1],
+        ["Checking Zotero for the saved item...", 1],
+        ["Retrieving the Better BibTeX citation key...", 2],
+        ["Retrieving the BibTeX entry...", 2],
+        ["Saving the BibTeX entry to TiddlyWiki...", 3],
+        ["Opening the saved TiddlyWiki entry...", 3],
+        ["Capturing and uploading the page with SingleFile. Approve the request in SingleFile if prompted...", 4]
     ]);
 });
 

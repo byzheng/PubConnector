@@ -24,7 +24,7 @@ async function importBibtexToTiddlyWikiByDOI(doi, options, tw_api, onProgress = 
     //console.log("pdf_key", pdf_key);
 
     const zotero_bibtex_host = options.zoterohost.replace(/api\//, 'better-bibtex/json-rpc');
-    onProgress('Retrieving the Better BibTeX citation key...');
+    onProgress('Retrieving the Better BibTeX citation key...', 2);
     const cite_key = await getBibtexCiteKey(zotero_bibtex_host, item_key);
 
     if (cite_key === null) {
@@ -37,7 +37,7 @@ async function importBibtexToTiddlyWikiByDOI(doi, options, tw_api, onProgress = 
         throw new Error('No Better BibTeX citation key found for the item.');
     }
     // get bibtex entry according to cite key
-    onProgress('Retrieving the BibTeX entry...');
+    onProgress('Retrieving the BibTeX entry...', 2);
     const bibtex = await getBibtexByCiteKey(zotero_bibtex_host, foundCiteKey);
     if (bibtex === null) {
         console.warn('Could not retrieve BibTeX entry for cite key', { doi, foundCiteKey });
@@ -48,11 +48,11 @@ async function importBibtexToTiddlyWikiByDOI(doi, options, tw_api, onProgress = 
     // send bibtex entry to tiddlywiki
 
     console.info('Sending BibTeX entry to TiddlyWiki', { doi, foundCiteKey });
-    onProgress('Saving the BibTeX entry to TiddlyWiki...');
+    onProgress('Saving the BibTeX entry to TiddlyWiki...', 3);
     await tw_api.addNewBibtex(bibtex);
     console.info('BibTeX entry saved to TiddlyWiki', { doi, foundCiteKey });
 
-    onProgress('Opening the saved TiddlyWiki entry...');
+    onProgress('Opening the saved TiddlyWiki entry...', 3);
     await new Promise(resolve => setTimeout(resolve, 1000));
 
     chrome.runtime.sendMessage({
@@ -70,7 +70,7 @@ async function importBibtexToTiddlyWikiByDOI(doi, options, tw_api, onProgress = 
     const singlefileid = options.singlefileid;
     if (singlefileid) {
         console.info('Requesting SingleFile page capture', { doi, foundCiteKey });
-        onProgress('Capturing and uploading the page with SingleFile. Approve the request in SingleFile if prompted...');
+        onProgress('Capturing and uploading the page with SingleFile. Approve the request in SingleFile if prompted...', 4);
         try {
             const result = await chrome.runtime.sendMessage({
                 from: "saveSingleFileToTiddlyWiki",
@@ -90,12 +90,12 @@ async function importBibtexToTiddlyWikiByDOI(doi, options, tw_api, onProgress = 
 }
 
 async function findOrSaveZoteroItem(doi, options, onProgress = () => {}) {
-    onProgress('Checking Zotero for this DOI...');
+    onProgress('Checking Zotero for this DOI...', 1);
     let item = await zoteroSearchItemsByDOI(doi, options.zoterohost);
     if (!item && options.zoteroconnectorid) {
-        onProgress('Saving the page to Zotero...');
+        onProgress('Saving the page to Zotero...', 1);
         await saveToZotero(options.zoteroconnectorid);
-        onProgress('Checking Zotero for the saved item...');
+        onProgress('Checking Zotero for the saved item...', 1);
         item = await zoteroSearchItemsByDOI(doi, options.zoterohost);
     }
     return item;

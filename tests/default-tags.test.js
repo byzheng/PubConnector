@@ -178,15 +178,17 @@ test("save progress persists through stages and shows a dismissible result", asy
     const env = setup("");
     let release;
     env.context.importBibtexToTiddlyWikiByDOI = async (doi, options, api, onProgress) => {
-        onProgress("Checking Zotero for this DOI...");
+        onProgress("Checking Zotero for this DOI...", 1);
         await new Promise(resolve => { release = resolve; });
-        onProgress("Saving the BibTeX entry to TiddlyWiki...");
+        onProgress("Saving the BibTeX entry to TiddlyWiki...", 3);
+        assert.equal(env.progress().children[0].textContent, "Saving publication — Step 3 of 5");
         return "Publication";
     };
     env.icon.saveTwItem("10.1234/example", undefined, env.tw);
     const save = env.container.children[0].events.click({ preventDefault() {} });
     const panel = env.progress();
     assert.equal(panel.attributes["data-state"], "working");
+    assert.equal(panel.children[0].textContent, "Saving publication — Step 1 of 5");
     assert.equal(panel.children[1].textContent, "Checking Zotero for this DOI...");
     assert.equal(panel.children[2].hidden, true);
     env.advanceTime(10000);
@@ -196,9 +198,10 @@ test("save progress persists through stages and shows a dismissible result", asy
     release();
     await save;
     assert.equal(panel.attributes["data-state"], "success");
+    assert.equal(panel.children[0].textContent, "Publication saved");
     assert.match(panel.children[1].textContent, /Saved Publication/);
     assert.equal(panel.children[2].hidden, false);
-    env.advanceTime(4999);
+    env.advanceTime(29999);
     assert.equal(panel.style.display, "block");
     env.advanceTime(1);
     assert.equal(panel.style.display, "none");
@@ -209,6 +212,22 @@ test("save progress persists through stages and shows a dismissible result", asy
     assert.equal(panel.style.display, "none");
 });
 
+test("finalization is step 5 when page capture is skipped", async () => {
+    const env = setup("Tag2");
+    let release;
+    let notify;
+    const tagUpdateStarted = new Promise(resolve => { notify = resolve; });
+    env.tw.putTiddler = () => new Promise(resolve => { release = resolve; notify(); });
+    env.icon.saveTwItem("10.1234/example", undefined, env.tw);
+    const save = env.container.children[0].events.click({ preventDefault() {} });
+    await tagUpdateStarted;
+    assert.equal(env.progress().children[0].textContent, "Saving publication — Step 5 of 5");
+    assert.equal(env.progress().children[1].textContent, "Adding default tags...");
+    release();
+    await save;
+    assert.equal(env.progress().attributes["data-state"], "success");
+});
+
 test("a previous result timer cannot hide a new save", async () => {
     const env = setup("");
     env.icon.saveTwItem("10.1234/example", undefined, env.tw);
@@ -216,12 +235,12 @@ test("a previous result timer cannot hide a new save", async () => {
     let release;
     env.context.importBibtexToTiddlyWikiByDOI = () => new Promise(resolve => { release = resolve; });
     const save = env.container.children[0].events.click({ preventDefault() {} });
-    env.advanceTime(5000);
+    env.advanceTime(30000);
     assert.equal(env.progress().style.display, "block");
     assert.equal(env.progress().attributes["data-state"], "working");
     release("Publication");
     await save;
-    env.advanceTime(5000);
+    env.advanceTime(30000);
     assert.equal(env.progress().style.display, "none");
 });
 
@@ -233,7 +252,9 @@ test("save errors remain visible with their details", async () => {
     assert.equal(env.progress().attributes["data-state"], "error");
     assert.match(env.progress().children[1].textContent, /Zotero unavailable/);
     assert.equal(env.progress().children[2].hidden, false);
-    env.advanceTime(5000);
+    env.advanceTime(29999);
+    assert.equal(env.progress().style.display, "block");
+    env.advanceTime(1);
     assert.equal(env.progress().style.display, "none");
 });
 

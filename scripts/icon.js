@@ -78,7 +78,7 @@ function Icon(options, container) {
         }, duration);
     }
 
-    function showSaveProgress(message, state = "working") {
+    function showSaveProgress(message, state = "working", step = 1) {
         let panel = document.getElementById("tw-save-progress");
         if (!panel) {
             panel = document.createElement("section");
@@ -106,7 +106,7 @@ function Icon(options, container) {
         clearTimeout(saveProgressTimer);
         saveProgressTimer = undefined;
         panel.setAttribute("data-state", state);
-        panel.children[0].textContent = state === "working" ? "Saving publication" : state === "success" ? "Publication saved" : "Save needs attention";
+        panel.children[0].textContent = state === "working" ? `Saving publication — Step ${step} of 5` : state === "success" ? "Publication saved" : "Save needs attention";
         panel.children[1].textContent = message;
         panel.children[2].hidden = state === "working";
         panel.style.display = "block";
@@ -114,7 +114,7 @@ function Icon(options, container) {
             saveProgressTimer = setTimeout(() => {
                 panel.style.display = "none";
                 saveProgressTimer = undefined;
-            }, 5000);
+            }, 30000);
         }
     }
 
@@ -256,15 +256,17 @@ function Icon(options, container) {
             let savedTitle;
             let tagError;
             try {
-                savedTitle = await importBibtexToTiddlyWikiByDOI(doi, this_options, tw_api, showSaveProgress);
+                savedTitle = await importBibtexToTiddlyWikiByDOI(doi, this_options, tw_api,
+                    (message, step) => showSaveProgress(message, "working", step));
                 if (!savedTitle) {
                     showSaveProgress("Save failed. Check the console for details.", "error");
                     return;
                 }
+                showSaveProgress("Finalizing save...", "working", 5);
                 const tags = tw_api.parseStringArray(this_options.defaulttags || "");
                 if (tags.length > 0) {
                     try {
-                        showSaveProgress("Adding default tags...");
+                        showSaveProgress("Adding default tags...", "working", 5);
                         await tw_api.putTiddler(savedTitle, tags);
                     } catch (error) {
                         console.error("Publication saved, but adding default tags failed:", error);
@@ -272,7 +274,7 @@ function Icon(options, container) {
                     }
                 }
                 if (typeof onSaved === "function") {
-                    showSaveProgress("Refreshing the publication banner...");
+                    showSaveProgress("Refreshing the publication banner...", "working", 5);
                     await onSaved(savedTitle);
                 }
                 if (tagError) {
