@@ -74,7 +74,7 @@ pages. Existing tags are preserved. Refresh the page after changing the option.
 
 Use `Ctrl+Shift+Y` (`Command+Shift+Y` on macOS) to click the publication save button on the current page. The shortcut works when that button is available. The options page shows the assigned shortcut and opens Chrome's shortcut settings to change it; Chrome may leave a conflicting shortcut unassigned.
 
-When saving a publication, the progress card shows the current Zotero, BibTeX, TiddlyWiki and optional SingleFile steps. Keep the original page open until the result appears. Success and error details remain visible until dismissed.
+When saving a publication, the progress card shows the current Zotero, BibTeX, TiddlyWiki and optional SingleFile steps. Keep the original page open until the result appears. Success and error details close after five seconds, or can be dismissed sooner.
 
 ## Connect to scholar websites
 

@@ -221,7 +221,7 @@ async function Publisher(options) {
             crossref_reference = crossref_work.message.reference;
         }
         if (!crossref_reference) {
-            console.warn("No crossref reference found for DOI: " + thisdoi);
+            console.log("No crossref reference found for DOI: " + thisdoi);
             return;
         }
 

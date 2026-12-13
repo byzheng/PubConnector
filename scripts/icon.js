@@ -16,8 +16,7 @@ function Hidden() {
         has
     };
 }
-
-
+let saveProgressTimer;
 
 function Icon(options, container) {
     const this_options = options || {};
@@ -94,17 +93,29 @@ function Icon(options, container) {
             const dismiss = document.createElement("button");
             dismiss.type = "button";
             dismiss.textContent = "Dismiss";
-            dismiss.addEventListener("click", () => { panel.style.display = "none"; });
+            dismiss.addEventListener("click", () => {
+                clearTimeout(saveProgressTimer);
+                saveProgressTimer = undefined;
+                panel.style.display = "none";
+            });
             panel.appendChild(title);
             panel.appendChild(detail);
             panel.appendChild(dismiss);
             document.body.appendChild(panel);
         }
+        clearTimeout(saveProgressTimer);
+        saveProgressTimer = undefined;
         panel.setAttribute("data-state", state);
         panel.children[0].textContent = state === "working" ? "Saving publication" : state === "success" ? "Publication saved" : "Save needs attention";
         panel.children[1].textContent = message;
         panel.children[2].hidden = state === "working";
         panel.style.display = "block";
+        if (state !== "working") {
+            saveProgressTimer = setTimeout(() => {
+                panel.style.display = "none";
+                saveProgressTimer = undefined;
+            }, 5000);
+        }
     }
 
     function copyTwCitation(title, container) {

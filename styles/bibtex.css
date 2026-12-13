@@ -419,9 +419,8 @@
 
 .tw-save-progress {
   position: fixed;
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: 16px;
+  right: 16px;
   box-sizing: border-box;
   width: min(440px, calc(100vw - 32px));
   padding: 16px 18px;
