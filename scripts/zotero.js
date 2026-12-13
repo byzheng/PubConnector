@@ -1,6 +1,10 @@
 async function importBibtexToTiddlyWikiByDOI(doi, options, tw_api) {
     console.info('Starting DOI import to TiddlyWiki', { doi });
 
+    if (options.zoteroconnectorid) {
+        await saveToZotero(options.zoteroconnectorid);
+    }
+
     // Get Zotero items
     const item = await zoteroSearchItemsByDOI(doi, options.zoterohost);
 
@@ -41,8 +45,8 @@ async function importBibtexToTiddlyWikiByDOI(doi, options, tw_api) {
         console.warn('Could not retrieve BibTeX entry for cite key', { doi, foundCiteKey });
         return null;
     }
-    
-    
+
+
     // send bibtex entry to tiddlywiki
 
     console.info('Sending BibTeX entry to TiddlyWiki', { doi, foundCiteKey });
@@ -50,15 +54,15 @@ async function importBibtexToTiddlyWikiByDOI(doi, options, tw_api) {
     console.info('BibTeX entry saved to TiddlyWiki', { doi, foundCiteKey });
 
     await new Promise(resolve => setTimeout(resolve, 1000));
-    
+
     chrome.runtime.sendMessage({
         from: "webpage",
         method: "open-tiddler",
         tiddler: foundCiteKey
     });
 
-    
-    
+
+
     await new Promise(resolve => setTimeout(resolve, 1000));
 
     //console.log("bibtex", bibtex);
@@ -71,6 +75,23 @@ async function importBibtexToTiddlyWikiByDOI(doi, options, tw_api) {
     // Pause for 1 second before proceeding
     console.info('Completed DOI import to TiddlyWiki', { doi, foundCiteKey });
     return foundCiteKey;
+}
+
+async function saveToZotero(connectorId) {
+    const result = await chrome.runtime.sendMessage({
+        from: "saveToZotero",
+        connectorId
+    });
+
+    if (result?.status === "success") {
+        console.info('Saved to Zotero', { tabId: result.tabId });
+        return;
+    }
+    if (result?.status === "partial") {
+        console.error('Item saved, but attachments failed:', result.attachmentFailures);
+        throw new Error('Zotero item saved, but attachments failed. Check the console for details.');
+    }
+    throw new Error(`Zotero save failed: ${result?.error || 'No valid response from connector'}`);
 }
 
 async function requestSingleFileSave(singlefileid) {

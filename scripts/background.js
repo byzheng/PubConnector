@@ -36,6 +36,19 @@ chrome.runtime.onMessage.addListener(
             return true;
         }
 
+        if (request.from === "saveToZotero") {
+            if (sender.tab?.id === undefined) {
+                sendResponse({ status: "error", error: "Source tab is unavailable" });
+                return;
+            }
+            chrome.runtime.sendMessage(request.connectorId, { action: "save", tabId: sender.tab.id })
+                .then(sendResponse)
+                .catch(error => {
+                    sendResponse({ status: "error", error: error.message });
+                });
+            return true;
+        }
+
         if (request.from === "fetchBibtexData") {
             performBibtexRequest(request)
                 .then(response => {

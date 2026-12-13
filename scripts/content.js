@@ -4,6 +4,7 @@ function loadOptions() {
         chrome.storage.sync.get({
             tiddlywikihost: 'http://localhost:8080',
             zoterohost: 'http://localhost:23119/api/',
+            zoteroconnectorid: '',
             singlefileid: '',
             highlighttags: null,
             scholarhighlighttags: '',

@@ -2,6 +2,7 @@
 const defaultConfig = { 
   tiddlywikihost: 'http://localhost:8080',
   zoterohost: 'http://localhost:23119/api/',
+  zoteroconnectorid: '',
   singlefileid: '',
   highlighttags: '',
   defaulttags: ''
@@ -9,6 +10,7 @@ const defaultConfig = {
 const saveOptions = () => {
   const tiddlywikihost = document.getElementById('tiddlywikihost').value;
   const zoterohost = document.getElementById('zoterohost').value;
+  const zoteroconnectorid = document.getElementById('zoteroconnectorid').value.trim();
   const singlefileid = document.getElementById('singlefileid').value;
   const highlighttags = document.getElementById('highlighttags').value;
   const defaulttags = document.getElementById('defaulttags').value;
@@ -17,6 +19,7 @@ const saveOptions = () => {
     { 
       tiddlywikihost: tiddlywikihost,
       zoterohost: zoterohost,
+      zoteroconnectorid: zoteroconnectorid,
       singlefileid: singlefileid,
       highlighttags: highlighttags,
       defaulttags: defaulttags
@@ -40,6 +43,7 @@ const restoreOptions = () => {
     (items) => {
       document.getElementById('tiddlywikihost').value = items.tiddlywikihost;
       document.getElementById('zoterohost').value = items.zoterohost;
+      document.getElementById('zoteroconnectorid').value = items.zoteroconnectorid;
       document.getElementById('singlefileid').value = items.singlefileid;
       document.getElementById('highlighttags').value = items.highlighttags === null ? items.scholarhighlighttags : items.highlighttags;
       document.getElementById('defaulttags').value = items.defaulttags;
@@ -50,6 +54,7 @@ const restoreOptions = () => {
 const resetOptions = () => {
   document.getElementById('tiddlywikihost').value = defaultConfig.tiddlywikihost;
   document.getElementById('zoterohost').value = defaultConfig.zoterohost;
+  document.getElementById('zoteroconnectorid').value = defaultConfig.zoteroconnectorid;
   document.getElementById('singlefileid').value = defaultConfig.singlefileid;
   document.getElementById('highlighttags').value = defaultConfig.highlighttags;
   document.getElementById('defaulttags').value = defaultConfig.defaulttags;

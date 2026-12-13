@@ -139,7 +139,7 @@ test("Scholar author publication rows receive the default-tags action", async ()
 });
 
 test("highlight tags are restored, saved, and reset with extension options", () => {
-    const ids = ["tiddlywikihost", "zoterohost", "singlefileid", "highlighttags", "defaulttags", "status", "save", "reset"];
+    const ids = ["tiddlywikihost", "zoterohost", "zoteroconnectorid", "singlefileid", "highlighttags", "defaulttags", "status", "save", "reset"];
     const elements = Object.fromEntries(ids.map(id => [id, {
         value: "",
         textContent: "",
@@ -160,15 +160,19 @@ test("highlight tags are restored, saved, and reset with extension options", () 
     assert.equal(elements.defaulttags.value, "");
     elements.highlighttags.value = "Important";
     elements.defaulttags.value = "[[Tag 1]] Tag2";
+    elements.zoteroconnectorid.value = " connector-id ";
     elements.save.click();
     assert.equal(stored.highlighttags, "Important");
     assert.equal(stored.defaulttags, "[[Tag 1]] Tag2");
+    assert.equal(stored.zoteroconnectorid, "connector-id");
     document.DOMContentLoaded();
     assert.equal(elements.highlighttags.value, "Important");
     assert.equal(elements.defaulttags.value, "[[Tag 1]] Tag2");
+    assert.equal(elements.zoteroconnectorid.value, "connector-id");
     elements.reset.click();
     assert.equal(stored.highlighttags, "");
     assert.equal(stored.defaulttags, "");
+    assert.equal(stored.zoteroconnectorid, "");
     document.DOMContentLoaded();
     assert.equal(elements.highlighttags.value, "");
 });
@@ -188,6 +192,7 @@ test("content options use the general setting and preserve the previous setting"
     vm.runInContext(read("scripts/content.js"), context);
     assert.equal((await context.loadOptions()).highlighttags, "");
     assert.equal((await context.loadOptions()).defaulttags, "");
+    assert.equal((await context.loadOptions()).zoteroconnectorid, "");
     stored = { scholarhighlighttags: "Reading" };
     assert.equal((await context.loadOptions()).highlighttags, "Reading");
     stored.highlighttags = "";
