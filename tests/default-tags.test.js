@@ -70,6 +70,7 @@ function setup(defaulttags) {
         tiddler: () => tiddler,
         requests: () => requests,
         notification: () => body.children.find(child => child.id === "tw-notification"),
+        progress: () => body.children.find(child => child.id === "tw-save-progress"),
         setFailPut: value => { failPut = value; },
         setHoldPut: value => { holdPut = value; },
         releasePut: () => releasePut()
@@ -154,7 +155,43 @@ test("saving a publication adds default tags and reports partial failures", asyn
     failed.icon.saveTwItem("10.1234/example", undefined, failed.tw, () => { updated = true; });
     await failed.container.children[0].events.click({ preventDefault() {} });
     assert.equal(updated, true);
-    assert.match(failed.notification().textContent, /Publication saved, but adding default tags failed: Write denied/);
+    assert.match(failed.progress().children[1].textContent, /Publication saved, but adding default tags failed: Write denied/);
+});
+
+test("save progress persists through stages and shows a dismissible result", async () => {
+    const env = setup("");
+    let release;
+    env.context.importBibtexToTiddlyWikiByDOI = async (doi, options, api, onProgress) => {
+        onProgress("Checking Zotero for this DOI...");
+        await new Promise(resolve => { release = resolve; });
+        onProgress("Saving the BibTeX entry to TiddlyWiki...");
+        return "Publication";
+    };
+    env.icon.saveTwItem("10.1234/example", undefined, env.tw);
+    const save = env.container.children[0].events.click({ preventDefault() {} });
+    const panel = env.progress();
+    assert.equal(panel.attributes["data-state"], "working");
+    assert.equal(panel.children[1].textContent, "Checking Zotero for this DOI...");
+    assert.equal(panel.children[2].hidden, true);
+    await env.container.children[0].events.click({ preventDefault() {} });
+    assert.equal(panel.children[1].textContent, "Checking Zotero for this DOI...");
+    release();
+    await save;
+    assert.equal(panel.attributes["data-state"], "success");
+    assert.match(panel.children[1].textContent, /Saved Publication/);
+    assert.equal(panel.children[2].hidden, false);
+    panel.children[2].events.click();
+    assert.equal(panel.style.display, "none");
+});
+
+test("save errors remain visible with their details", async () => {
+    const env = setup("");
+    env.context.importBibtexToTiddlyWikiByDOI = async () => { throw new Error("Zotero unavailable"); };
+    env.icon.saveTwItem("10.1234/example", undefined, env.tw);
+    await env.container.children[0].events.click({ preventDefault() {} });
+    assert.equal(env.progress().attributes["data-state"], "error");
+    assert.match(env.progress().children[1].textContent, /Zotero unavailable/);
+    assert.equal(env.progress().children[2].hidden, false);
 });
 
 test("shortcut activates the actual save action inside the banner shadow root", async () => {

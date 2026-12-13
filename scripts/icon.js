@@ -79,6 +79,34 @@ function Icon(options, container) {
         }, duration);
     }
 
+    function showSaveProgress(message, state = "working") {
+        let panel = document.getElementById("tw-save-progress");
+        if (!panel) {
+            panel = document.createElement("section");
+            panel.id = "tw-save-progress";
+            panel.classList.add("tw-save-progress");
+            panel.setAttribute("role", "status");
+            panel.setAttribute("aria-live", "polite");
+            const title = document.createElement("div");
+            title.classList.add("tw-save-progress-title");
+            const detail = document.createElement("div");
+            detail.classList.add("tw-save-progress-detail");
+            const dismiss = document.createElement("button");
+            dismiss.type = "button";
+            dismiss.textContent = "Dismiss";
+            dismiss.addEventListener("click", () => { panel.style.display = "none"; });
+            panel.appendChild(title);
+            panel.appendChild(detail);
+            panel.appendChild(dismiss);
+            document.body.appendChild(panel);
+        }
+        panel.setAttribute("data-state", state);
+        panel.children[0].textContent = state === "working" ? "Saving publication" : state === "success" ? "Publication saved" : "Save needs attention";
+        panel.children[1].textContent = message;
+        panel.children[2].hidden = state === "working";
+        panel.style.display = "block";
+    }
+
     function copyTwCitation(title, container) {
         if (!title) {
 
@@ -210,22 +238,22 @@ function Icon(options, container) {
         elements[0].addEventListener("click", async function (event) {
             event.preventDefault();
             if (isSaving) {
-                showNotification("Save already in progress...", 2000);
                 return;
             }
             isSaving = true;
-            showNotification("Saving to TiddlyWiki. Don't leave this page until the save is complete by TiddlyWiki and SingleFile...", 2000);
+            showSaveProgress("Starting save...");
             let savedTitle;
             let tagError;
             try {
-                savedTitle = await importBibtexToTiddlyWikiByDOI(doi, this_options, tw_api);
+                savedTitle = await importBibtexToTiddlyWikiByDOI(doi, this_options, tw_api, showSaveProgress);
                 if (!savedTitle) {
-                    showNotification("Save failed. Check the console for details.", 4000);
+                    showSaveProgress("Save failed. Check the console for details.", "error");
                     return;
                 }
                 const tags = tw_api.parseStringArray(this_options.defaulttags || "");
                 if (tags.length > 0) {
                     try {
+                        showSaveProgress("Adding default tags...");
                         await tw_api.putTiddler(savedTitle, tags);
                     } catch (error) {
                         console.error("Publication saved, but adding default tags failed:", error);
@@ -233,17 +261,20 @@ function Icon(options, container) {
                     }
                 }
                 if (typeof onSaved === "function") {
+                    showSaveProgress("Refreshing the publication banner...");
                     await onSaved(savedTitle);
                 }
                 if (tagError) {
                     const message = tagError instanceof Error ? tagError.message : String(tagError);
-                    showNotification(`Publication saved, but adding default tags failed: ${message}`, 4000);
+                    showSaveProgress(`Publication saved, but adding default tags failed: ${message}`, "error");
+                } else {
+                    showSaveProgress(`Saved ${savedTitle} to TiddlyWiki.`, "success");
                 }
             } catch (error) {
                 console.error("Failed to save DOI to TiddlyWiki:", error);
                 const message = error instanceof Error ? error.message : String(error);
                 const tagMessage = tagError ? ` Adding default tags also failed: ${tagError instanceof Error ? tagError.message : String(tagError)}` : "";
-                showNotification(savedTitle ? `Publication saved, but refresh failed: ${message}.${tagMessage}` : `Save failed: ${message}`, 4000);
+                showSaveProgress(savedTitle ? `Publication saved, but refresh failed: ${message}.${tagMessage}` : `Save failed: ${message}`, "error");
             } finally {
                 isSaving = false;
             }

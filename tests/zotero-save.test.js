@@ -34,7 +34,7 @@ test("import checks for an item, waits for the connector, then checks again", as
     assert.equal(message.connectorId, "connector");
     assert.deepEqual(env.calls, ["lookup"]);
     finishSave({ status: "success", tabId: 7 });
-    await importing;
+    await assert.rejects(importing, /No Zotero item found/);
     assert.deepEqual(env.calls, ["lookup", "lookup"]);
 });
 
@@ -65,7 +65,7 @@ test("an existing Zotero item skips the connector and continues the import", asy
     const item = { data: { key: "existing" } };
     env.context.zoteroSearchItemsByDOI = async () => { env.calls.push("lookup"); return item; };
     env.context.getZoteroItemKey = found => { assert.equal(found, item); return null; };
-    await env.context.importBibtexToTiddlyWikiByDOI("doi", { zoteroconnectorid: "connector", zoterohost: "host" }, {});
+    await assert.rejects(env.context.importBibtexToTiddlyWikiByDOI("doi", { zoteroconnectorid: "connector", zoterohost: "host" }, {}), /no item key/);
     assert.deepEqual(env.calls, ["lookup"]);
 });
 
@@ -75,7 +75,7 @@ test("the item found after saving is passed to the existing import logic", async
     let lookups = 0;
     env.context.zoteroSearchItemsByDOI = async () => ++lookups === 1 ? null : item;
     env.context.getZoteroItemKey = found => { assert.equal(found, item); return null; };
-    await env.context.importBibtexToTiddlyWikiByDOI("doi", { zoteroconnectorid: "connector", zoterohost: "host" }, {});
+    await assert.rejects(env.context.importBibtexToTiddlyWikiByDOI("doi", { zoteroconnectorid: "connector", zoterohost: "host" }, {}), /no item key/);
     assert.equal(lookups, 2);
 });
 
@@ -85,6 +85,39 @@ test("a Zotero lookup error prevents connector saving", async () => {
     await assert.rejects(env.context.importBibtexToTiddlyWikiByDOI("doi", {
         zoteroconnectorid: "connector", zoterohost: "host"
     }, {}), /Zotero unavailable/);
+});
+
+test("import reports actual Zotero, BibTeX, TiddlyWiki and SingleFile stages", async () => {
+    let lookups = 0;
+    const stages = [];
+    const context = {
+        console: { info: () => {}, warn: () => {} },
+        chrome: { runtime: { sendMessage: async request => {
+            if (request.from === "saveToZotero") return { status: "success" };
+            if (request.from === "saveSingleFileToTiddlyWiki") return { success: true };
+        } } },
+        setTimeout: callback => callback(),
+        zoteroSearchItemsByDOI: async () => ++lookups === 1 ? null : {},
+        getZoteroItemKey: () => "item",
+        getBibtexCiteKey: async () => ({ item: "cite" }),
+        getBibtexByCiteKey: async () => "bibtex"
+    };
+    vm.runInNewContext(read("scripts/zotero.js"), context);
+    const result = await context.importBibtexToTiddlyWikiByDOI("doi", {
+        zoteroconnectorid: "connector", zoterohost: "http://localhost/api/",
+        singlefileid: "singlefile", tiddlywikihost: "http://localhost"
+    }, { addNewBibtex: async () => {} }, message => stages.push(message));
+    assert.equal(result, "cite");
+    assert.deepEqual(stages, [
+        "Checking Zotero for this DOI...",
+        "Saving the page to Zotero...",
+        "Checking Zotero for the saved item...",
+        "Retrieving the Better BibTeX citation key...",
+        "Retrieving the BibTeX entry...",
+        "Saving the BibTeX entry to TiddlyWiki...",
+        "Opening the saved TiddlyWiki entry...",
+        "Capturing and uploading the page with SingleFile. Approve the request in SingleFile if prompted..."
+    ]);
 });
 
 test("Zotero search distinguishes an empty result from request and response failures", async () => {
@@ -103,7 +136,7 @@ test("Zotero search distinguishes an empty result from request and response fail
 
 test("without a connector ID, import keeps looking up existing items", async () => {
     const env = importContext(() => { throw new Error("unexpected message"); });
-    await env.context.importBibtexToTiddlyWikiByDOI("doi", { zoterohost: "host" }, {});
+    await assert.rejects(env.context.importBibtexToTiddlyWikiByDOI("doi", { zoterohost: "host" }, {}), /No Zotero item found/);
     assert.deepEqual(env.calls, ["lookup"]);
 });
 

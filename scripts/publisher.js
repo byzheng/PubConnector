@@ -18,7 +18,7 @@ async function Publisher(options) {
         }
         return;
     }
-    
+
     async function execute() {
         var doi = await waitForDOI();
         if (doi === undefined) {
@@ -217,7 +217,7 @@ async function Publisher(options) {
 
         const crossref_work = await crossrefWorks(thisdoi); // Get works from crossref
         let crossref_reference;
-        if (crossref_work.message && crossref_work.message.reference) {
+        if (crossref_work && crossref_work.message && crossref_work.message.reference) {
             crossref_reference = crossref_work.message.reference;
         }
         if (!crossref_reference) {
@@ -248,7 +248,7 @@ async function Publisher(options) {
         }
         function get_href_id_connectsci(element) {
             const refId = element.getAttribute('data-modal-source-id');
-            return refId ? refId : null;            
+            return refId ? refId : null;
         }
         function get_href_id_iop(element) {
             let refId = element.getAttribute("id");
@@ -257,7 +257,7 @@ async function Publisher(options) {
             if (refId.startsWith("fnref-")) {
                 refId = refId.substring(6);
             }
-            return refId ? refId : null;            
+            return refId ? refId : null;
         }
 
 
