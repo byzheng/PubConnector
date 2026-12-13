@@ -123,6 +123,7 @@ test("background forwards the source tab and reports connector errors", async ()
         },
         storage: { sync: { get: (defaults, callback) => callback(defaults) } },
         action: { onClicked: { addListener: () => {} } },
+        commands: { onCommand: { addListener: () => {} } },
         alarms: { onAlarm: { addListener: () => {} } }
     };
     const context = {
@@ -189,6 +190,7 @@ test("SingleFile capture uploads the originating tab as multipart HTML", async (
         tabs: { get: async () => ({ url: currentUrl }) },
         storage: { sync: { get: (defaults, callback) => callback(defaults) } },
         action: { onClicked: { addListener: () => {} } },
+        commands: { onCommand: { addListener: () => {} } },
         alarms: { onAlarm: { addListener: () => {} } }
     };
     const context = {

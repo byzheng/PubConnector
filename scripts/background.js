@@ -220,6 +220,24 @@ chrome.action.onClicked.addListener(async () => {
     await updateData.doUpdate();
 });
 
+chrome.commands.onCommand.addListener(async (command, tab) => {
+    if (command !== "save-publication") {
+        return;
+    }
+    if (tab?.id === undefined) {
+        console.warn("Cannot save publication: active tab is unavailable.");
+        return;
+    }
+    try {
+        const result = await chrome.tabs.sendMessage(tab.id, { from: "save-publication-shortcut" });
+        if (!result?.success) {
+            console.warn("Cannot save publication:", result?.error || "No response from page");
+        }
+    } catch (error) {
+        console.warn("Cannot use the publication shortcut on this tab:", error);
+    }
+});
+
 
 // Initialize scheduled updates on extension startup
 (async function() {

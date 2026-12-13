@@ -139,7 +139,7 @@ test("Scholar author publication rows receive the default-tags action", async ()
 });
 
 test("highlight tags are restored, saved, and reset with extension options", () => {
-    const ids = ["tiddlywikihost", "zoterohost", "zoteroconnectorid", "singlefileid", "highlighttags", "defaulttags", "status", "save", "reset"];
+    const ids = ["tiddlywikihost", "zoterohost", "zoteroconnectorid", "singlefileid", "highlighttags", "defaulttags", "status", "save", "reset", "save-shortcut", "configure-shortcuts"];
     const elements = Object.fromEntries(ids.map(id => [id, {
         value: "",
         textContent: "",
@@ -150,12 +150,23 @@ test("highlight tags are restored, saved, and reset with extension options", () 
         getElementById: id => elements[id],
         addEventListener(event, callback) { this[event] = callback; }
     };
-    const chrome = { storage: { sync: {
+    let shortcut = "Ctrl+Shift+Y";
+    let openedUrl;
+    const chrome = { runtime: {}, commands: { getAll: callback => callback([{ name: "save-publication", shortcut }]) }, tabs: {
+        create: (options, callback) => { openedUrl = options.url; callback(); }
+    }, storage: { sync: {
         get: (defaults, callback) => callback({ ...defaults, ...stored }),
         set: (values, callback) => { stored = { ...stored, ...values }; callback(); }
     } } };
-    vm.runInNewContext(read("scripts/options.js"), { document, chrome, setTimeout: () => {} });
+    const window = { addEventListener(event, callback) { this[event] = callback; } };
+    vm.runInNewContext(read("scripts/options.js"), { document, chrome, window, setTimeout: () => {} });
     document.DOMContentLoaded();
+    assert.equal(elements["save-shortcut"].textContent, "Ctrl+Shift+Y");
+    elements["configure-shortcuts"].click();
+    assert.equal(openedUrl, "chrome://extensions/shortcuts");
+    shortcut = "";
+    window.focus();
+    assert.equal(elements["save-shortcut"].textContent, "Not set");
     assert.equal(elements.highlighttags.value, "Reading [[To Read]]");
     assert.equal(elements.defaulttags.value, "");
     elements.highlighttags.value = "Important";

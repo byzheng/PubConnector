@@ -2,6 +2,16 @@
 function context_menu(options) {
     chrome.runtime.onMessage.addListener(
         function (request, sender, sendResponse) {
+            if (request.from === "save-publication-shortcut") {
+                const button = document.getElementById("pubconnector-save-publication");
+                if (button) {
+                    button.click();
+                    sendResponse({ success: true });
+                } else {
+                    sendResponse({ success: false, error: "Save button is not available on this page" });
+                }
+                return;
+            }
             if (request.from == "context-menu") {
                 var info = request.info;
                 if (info.menuItemId === "tw-send-image") {

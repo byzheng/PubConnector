@@ -70,6 +70,10 @@ It is empty by default. When set, these tags are added when saving a publication
 page, and an add-tags button appears for existing publications on publisher and Google Scholar
 pages. Existing tags are preserved. Refresh the page after changing the option.
 
+### Save shortcut
+
+Use `Ctrl+Shift+Y` (`Command+Shift+Y` on macOS) to click the publication save button on the current page. The shortcut works when that button is available. The options page shows the assigned shortcut and opens Chrome's shortcut settings to change it; Chrome may leave a conflicting shortcut unassigned.
+
 ## Connect to scholar websites
 
 **PubConnector** renders a banner at the top right corner of webpages depending on domains. The icons depend on whether TiddlyWiki and Zotero Servers are available.

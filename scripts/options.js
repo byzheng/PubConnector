@@ -61,6 +61,33 @@ const resetOptions = () => {
   saveOptions();
 };
 
-document.addEventListener('DOMContentLoaded', restoreOptions);
+const showShortcut = () => {
+  chrome.commands.getAll(commands => {
+    const display = document.getElementById('save-shortcut');
+    if (chrome.runtime.lastError) {
+      display.textContent = 'Could not load shortcut.';
+      console.error('Could not load shortcut:', chrome.runtime.lastError.message);
+      return;
+    }
+    const command = commands.find(item => item.name === 'save-publication');
+    display.textContent = command?.shortcut || 'Not set';
+  });
+};
+
+const configureShortcuts = () => {
+  chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }, () => {
+    if (chrome.runtime.lastError) {
+      console.error('Could not open shortcut settings:', chrome.runtime.lastError.message);
+      document.getElementById('save-shortcut').textContent = 'Open chrome://extensions/shortcuts to configure.';
+    }
+  });
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  restoreOptions();
+  showShortcut();
+});
+window.addEventListener('focus', showShortcut);
 document.getElementById('save').addEventListener('click', saveOptions);
 document.getElementById('reset').addEventListener('click', resetOptions);
+document.getElementById('configure-shortcuts').addEventListener('click', configureShortcuts);

@@ -205,6 +205,7 @@ function Icon(options, container) {
 
     function saveTwItem(doi, container, tw_api, onSaved) {
         const elements = createElementByURL("#", "images/Save.svg", container)
+        elements[0].setAttribute("id", "pubconnector-save-publication");
         let isSaving = false;
         elements[0].addEventListener("click", async function (event) {
             event.preventDefault();
