@@ -192,10 +192,6 @@ async function Banner(options) {
             return;
         }
         const renderToken = ++publisherRenderToken;
-        if (!this_container || !this_container.isConnected) {
-            initContainer();
-        }
-
         const tiddler = await this_tw.getTiddlerByDOI(doi);
         if (renderToken !== publisherRenderToken) {
             return;
@@ -211,6 +207,9 @@ async function Banner(options) {
             }
             const tags = this_tw.parseStringArray(tiddler.tags || []);
             highlighted = tags.some(tag => highlightTags.has(tag));
+        }
+        if (!this_container || !this_container.isConnected) {
+            initContainer();
         }
         this_tiddler = tiddler;
         clearContent();

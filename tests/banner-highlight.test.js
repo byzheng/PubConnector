@@ -13,6 +13,7 @@ class Element {
         this.children = [];
         this.style = {};
         this.attributes = {};
+        this.events = {};
         this.className = "";
         this.isConnected = false;
         this.classList = {
@@ -35,7 +36,7 @@ class Element {
     attachShadow() { this.shadowRoot = new Element("shadow"); return this.shadowRoot; }
     replaceChildren() { this.children = []; }
     setAttribute(name, value) { this.attributes[name] = value; }
-    addEventListener() {}
+    addEventListener(name, callback) { this.events[name] = callback; }
     querySelector(selector) { return this.children.find(child => child.tagName === selector) || null; }
     remove() { this.isConnected = false; }
 }
@@ -116,4 +117,63 @@ test("publisher banner highlights matching tags, including after saving, and cle
     assert.equal(toggle.classList.contains("tw-highlight"), false);
     assert.doesNotMatch(toggle.attributes["aria-label"], /highlighted/);
     assert.equal(iconContainer.children[0].classList.contains("tw-highlight"), false);
+});
+
+test("publisher banner is not displayed empty while the initial item lookup is pending", async () => {
+    let finishTiddlerLookup;
+    let finishZoteroLookup;
+    let markZoteroStarted;
+    const zoteroStarted = new Promise(resolve => { markZoteroStarted = resolve; });
+    const tiddlerLookup = new Promise(resolve => { finishTiddlerLookup = resolve; });
+    const zoteroLookup = new Promise(resolve => { finishZoteroLookup = resolve; });
+    let iconContainer;
+    const icon = {
+        setContainer: container => {
+            iconContainer = container;
+            Object.defineProperty(container, "scrollWidth", { get: () => container.children.length * 50 });
+        },
+        saveTwItem: () => iconContainer.appendChild(new Element("a")),
+        scholarSearchDOI: () => iconContainer.appendChild(new Element("a")),
+        publisherByDOI: () => iconContainer.appendChild(new Element("a"))
+    };
+    const document = {
+        body: new Element("body"),
+        createElement: tag => new Element(tag),
+        getElementById: () => null
+    };
+    const context = {
+        document,
+        window: {
+            location: { href: "https://example.com/article" },
+            setTimeout: () => 1,
+            requestAnimationFrame: callback => callback(),
+            getComputedStyle: () => ({ paddingLeft: "0", paddingRight: "0", borderLeftWidth: "0", borderRightWidth: "0" })
+        },
+        chrome: { runtime: { getURL: value => value } },
+        fetch: async () => ({ text: async () => read("styles/bibtex.css") }),
+        dynamicLoadScript: async script => script.includes("tiddlywiki-api") ? {
+            Tiddlywiki: () => ({ getTiddlerByDOI: () => tiddlerLookup })
+        } : {},
+        Icon: () => icon,
+        Zotero: () => ({ searchItemsByDOI: () => { markZoteroStarted(); return zoteroLookup; } }),
+        dragElement: () => {},
+        clearTimeout: () => {},
+        console
+    };
+    vm.createContext(context);
+    vm.runInContext(read("scripts/banner.js"), context);
+    const banner = await context.Banner({ tiddlywikihost: "http://localhost:8080" });
+    const rendering = banner.publisher("10.1234/example");
+    assert.equal(banner.container(), undefined);
+    assert.equal(document.body.children.length, 0);
+
+    finishTiddlerLookup(null);
+    await zoteroStarted;
+    const panel = banner.container().shadowRoot.children[1];
+    assert.equal(iconContainer.children.length, 3);
+    panel.events.mouseenter();
+    assert.equal(panel.classList.contains("tw-banner-collapsed"), false);
+    assert.equal(panel.style.width, "152px");
+    finishZoteroLookup(null);
+    await rendering;
 });
