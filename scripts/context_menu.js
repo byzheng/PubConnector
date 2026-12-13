@@ -3,7 +3,7 @@ function context_menu(options) {
     chrome.runtime.onMessage.addListener(
         function (request, sender, sendResponse) {
             if (request.from === "save-publication-shortcut") {
-                const button = document.getElementById("pubconnector-save-publication");
+                const button = document.getElementById("tw-banner")?.shadowRoot?.getElementById("pubconnector-save-publication");
                 if (button) {
                     button.click();
                     sendResponse({ success: true });

@@ -30,7 +30,9 @@ test("shortcut invokes the save button on the active tab and reports when unavai
     };
     const context = {
         chrome, URL,
-        document: { getElementById: id => id === "pubconnector-save-publication" ? button : null },
+        document: { getElementById: id => id === "tw-banner" ? {
+            shadowRoot: { getElementById: id => id === "pubconnector-save-publication" ? button : null }
+        } : null },
         console: { log: () => {}, warn: (...args) => warnings.push(args), error: () => {} },
         Tiddlywiki: () => ({}),
         ScheduleTask: async () => ({ Update: () => {} }),

@@ -138,6 +138,7 @@ test("saving a publication adds default tags and reports partial failures", asyn
     const env = setup("[[Tag 1]] Tag2");
     let refreshed;
     env.icon.saveTwItem("10.1234/example", undefined, env.tw, title => { refreshed = title; });
+    assert.equal(env.container.children[0].attributes.id, "pubconnector-save-publication");
     await env.container.children[0].events.click({ preventDefault() {} });
     assert.equal(refreshed, "Publication");
     assert.deepEqual(Array.from(env.tiddler().tags), ["Tag 1", "Existing", "Tag2"]);
@@ -154,4 +155,27 @@ test("saving a publication adds default tags and reports partial failures", asyn
     await failed.container.children[0].events.click({ preventDefault() {} });
     assert.equal(updated, true);
     assert.match(failed.notification().textContent, /Publication saved, but adding default tags failed: Write denied/);
+});
+
+test("shortcut activates the actual save action inside the banner shadow root", async () => {
+    const env = setup("Tag2");
+    let listener;
+    let saved;
+    env.context.chrome.runtime.onMessage = { addListener: callback => { listener = callback; } };
+    vm.runInContext(read("scripts/context_menu.js"), env.context);
+    env.context.context_menu({});
+    env.icon.saveTwItem("10.1234/example", undefined, env.tw, title => { saved = title; });
+    const button = env.container.children[0];
+    let saving;
+    button.click = () => { saving = button.events.click({ preventDefault() {} }); };
+    const getElementById = env.context.document.getElementById;
+    env.context.document.getElementById = id => id === "tw-banner" ? {
+        shadowRoot: { getElementById: name => name === button.attributes.id ? button : null }
+    } : getElementById(id);
+    let response;
+    listener({ from: "save-publication-shortcut" }, {}, result => { response = result; });
+    assert.equal(response.success, true);
+    await saving;
+    assert.equal(saved, "Publication");
+    assert.deepEqual(Array.from(env.tiddler().tags), ["Tag 1", "Existing", "Tag2"]);
 });
