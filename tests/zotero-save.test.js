@@ -17,22 +17,25 @@ function importContext(sendMessage) {
     return { context, calls };
 }
 
-test("import waits for the configured connector before looking up the item", async () => {
+test("import checks for an item, waits for the connector, then checks again", async () => {
     let finishSave;
     let message;
+    let notifySave;
+    const saveRequested = new Promise(resolve => { notifySave = resolve; });
     const env = importContext(request => {
         message = request;
-        return new Promise(resolve => { finishSave = resolve; });
+        return new Promise(resolve => { finishSave = resolve; notifySave(); });
     });
     const importing = env.context.importBibtexToTiddlyWikiByDOI("doi", {
         zoteroconnectorid: "connector", zoterohost: "host"
     }, {});
+    await saveRequested;
     assert.equal(message.from, "saveToZotero");
     assert.equal(message.connectorId, "connector");
-    assert.deepEqual(env.calls, []);
+    assert.deepEqual(env.calls, ["lookup"]);
     finishSave({ status: "success", tabId: 7 });
     await importing;
-    assert.deepEqual(env.calls, ["lookup"]);
+    assert.deepEqual(env.calls, ["lookup", "lookup"]);
 });
 
 test("failed, partial, missing and unreachable connector responses stop the import", async () => {
@@ -50,11 +53,52 @@ test("failed, partial, missing and unreachable connector responses stop the impo
         await assert.rejects(env.context.importBibtexToTiddlyWikiByDOI("doi", {
             zoteroconnectorid: "connector", zoterohost: "host"
         }, {}), entry.error);
-        assert.equal(env.calls.includes("lookup"), false);
+        assert.equal(env.calls.filter(call => call === "lookup").length, 1);
         if (entry.response?.status === "partial") {
-            assert.equal(env.calls[0][1][0], "PDF");
+            assert.equal(env.calls[1][1][0], "PDF");
         }
     }
+});
+
+test("an existing Zotero item skips the connector and continues the import", async () => {
+    const env = importContext(() => { throw new Error("unexpected message"); });
+    const item = { data: { key: "existing" } };
+    env.context.zoteroSearchItemsByDOI = async () => { env.calls.push("lookup"); return item; };
+    env.context.getZoteroItemKey = found => { assert.equal(found, item); return null; };
+    await env.context.importBibtexToTiddlyWikiByDOI("doi", { zoteroconnectorid: "connector", zoterohost: "host" }, {});
+    assert.deepEqual(env.calls, ["lookup"]);
+});
+
+test("the item found after saving is passed to the existing import logic", async () => {
+    const env = importContext(async () => ({ status: "success" }));
+    const item = { data: { key: "new-item" } };
+    let lookups = 0;
+    env.context.zoteroSearchItemsByDOI = async () => ++lookups === 1 ? null : item;
+    env.context.getZoteroItemKey = found => { assert.equal(found, item); return null; };
+    await env.context.importBibtexToTiddlyWikiByDOI("doi", { zoteroconnectorid: "connector", zoterohost: "host" }, {});
+    assert.equal(lookups, 2);
+});
+
+test("a Zotero lookup error prevents connector saving", async () => {
+    const env = importContext(() => { throw new Error("unexpected message"); });
+    env.context.zoteroSearchItemsByDOI = async () => { throw new Error("Zotero unavailable"); };
+    await assert.rejects(env.context.importBibtexToTiddlyWikiByDOI("doi", {
+        zoteroconnectorid: "connector", zoterohost: "host"
+    }, {}), /Zotero unavailable/);
+});
+
+test("Zotero search distinguishes an empty result from request and response failures", async () => {
+    let response = { success: true, data: [] };
+    const chrome = { runtime: { sendMessage: (request, callback) => callback(response) } };
+    const context = { chrome, URLSearchParams };
+    vm.runInNewContext(read("scripts/api/zotero-api.js"), context);
+    assert.equal(await context.zoteroSearchItemsByDOI("doi", "http://localhost"), null);
+    response = { success: false, error: "API unavailable" };
+    await assert.rejects(context.zoteroSearchItemsByDOI("doi", "http://localhost"), /API unavailable/);
+    response = { success: true, data: null };
+    await assert.rejects(context.zoteroSearchItemsByDOI("doi", "http://localhost"), /Invalid response/);
+    chrome.runtime.lastError = { message: "Message failed" };
+    await assert.rejects(context.zoteroSearchItemsByDOI("doi", "http://localhost"), /Message failed/);
 });
 
 test("without a connector ID, import keeps looking up existing items", async () => {

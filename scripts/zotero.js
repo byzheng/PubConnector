@@ -1,12 +1,8 @@
 async function importBibtexToTiddlyWikiByDOI(doi, options, tw_api) {
     console.info('Starting DOI import to TiddlyWiki', { doi });
 
-    if (options.zoteroconnectorid) {
-        await saveToZotero(options.zoteroconnectorid);
-    }
-
     // Get Zotero items
-    const item = await zoteroSearchItemsByDOI(doi, options.zoterohost);
+    const item = await findOrSaveZoteroItem(doi, options);
 
     if (!item) {
         console.warn('No Zotero item found with matching DOI', { doi });
@@ -86,6 +82,15 @@ async function importBibtexToTiddlyWikiByDOI(doi, options, tw_api) {
     // Pause for 1 second before proceeding
     console.info('Completed DOI import to TiddlyWiki', { doi, foundCiteKey });
     return foundCiteKey;
+}
+
+async function findOrSaveZoteroItem(doi, options) {
+    let item = await zoteroSearchItemsByDOI(doi, options.zoterohost);
+    if (!item && options.zoteroconnectorid) {
+        await saveToZotero(options.zoteroconnectorid);
+        item = await zoteroSearchItemsByDOI(doi, options.zoterohost);
+    }
+    return item;
 }
 
 async function saveToZotero(connectorId) {

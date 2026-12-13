@@ -114,12 +114,14 @@ function zoteroRequest(url) {
                 url: url                  // The URL to be passed to Zotero API
             },
             function (response) {
-                if (response.success) {
+                if (chrome.runtime.lastError) {
+                    reject(new Error(chrome.runtime.lastError.message));
+                } else if (response?.success) {
                     //console.log("Zotero data fetched successfully:", response.data);
                     resolve(response.data); // Resolve with the data
                 } else {
                     //console.error("Failed to fetch Zotero data:", response.error);
-                    resolve(null);
+                    reject(new Error(response?.error || "No response from Zotero"));
                 }
             }
         );
@@ -138,7 +140,10 @@ async function zoteroSearchItemsByDOI(doi, host) {
 
     const items = await zoteroRequest(url);
 
-    if (!Array.isArray(items) || items.length === 0) {
+    if (!Array.isArray(items)) {
+        throw new Error("Invalid response from Zotero item search");
+    }
+    if (items.length === 0) {
         return null;
     }
 

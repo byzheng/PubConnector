@@ -54,7 +54,7 @@ Before using **PubConnector**, ensure that your TiddlyWiki and Zotero are proper
 
 2. **Optional Zotero Connector save**:
    - In PubConnector options, enter the extension ID of a Zotero Connector that accepts external `save` requests.
-   - The connector must allow external messages from PubConnector. On a publisher page, PubConnector waits for the connector to save the page before importing its Zotero item into TiddlyWiki. A failed or partial save stops the import; attachment failures are logged in the page console.
+   - The connector must allow external messages from PubConnector. On a publisher page, PubConnector first checks for an existing Zotero item by DOI. If none exists, it waits for the connector to save the page and checks again before importing into TiddlyWiki. A failed or partial save stops the import; attachment failures are logged in the page console.
    - Leave the ID empty to keep the existing behavior of importing an item already in Zotero. Refresh the page after changing the option.
 
 3. **Optional SingleFile capture**:
