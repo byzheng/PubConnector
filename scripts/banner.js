@@ -69,7 +69,7 @@ async function Banner(options) {
         });
 
         this_shadow.addEventListener("mousedown", function (event) {
-            if (event.target.closest("a, button")) {
+            if (event.target.closest("a, button, label")) {
                 event.stopPropagation();
             }
         });

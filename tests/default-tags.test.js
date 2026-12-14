@@ -75,6 +75,11 @@ function setup(defaulttags) {
     const icon = context.Icon({ tiddlywikihost: "http://localhost:8080", defaulttags }, container);
     return {
         tw, icon, container, context,
+        saveButton: (index = 0) => {
+            const element = container.children[index];
+            return element.tagName === "span" ? element.children[0] : element;
+        },
+        saveTagCheckbox: (index = 0) => container.children[index].children[1].children[0],
         tiddler: () => tiddler,
         requests: () => requests,
         notification: () => body.children.find(child => child.id === "tw-notification"),
@@ -179,13 +184,16 @@ test("saving a publication adds default tags and reports partial failures", asyn
     const env = setup("[[Tag 1]] Tag2");
     let refreshed;
     env.icon.saveTwItem("10.1234/example", undefined, env.tw, title => { refreshed = title; });
-    assert.equal(env.container.children[0].attributes.id, "pubconnector-save-publication");
-    await env.container.children[0].events.click({ preventDefault() {} });
+    assert.equal(env.saveButton().attributes.id, "pubconnector-save-publication");
+    assert.equal(env.saveTagCheckbox().checked, true);
+    assert.equal(env.saveTagCheckbox().attributes["aria-label"], "Add default tags when saving");
+    await env.saveButton().events.click({ preventDefault() {} });
     assert.equal(refreshed, "Publication");
     assert.deepEqual(Array.from(env.tiddler().tags), ["Tag 1", "Existing", "Tag2"]);
 
     const empty = setup("");
     empty.icon.saveTwItem("10.1234/example", undefined, empty.tw);
+    assert.equal(empty.container.children.length, 1);
     await empty.container.children[0].events.click({ preventDefault() {} });
     assert.equal(empty.requests().length, 0);
 
@@ -193,11 +201,50 @@ test("saving a publication adds default tags and reports partial failures", asyn
     failed.setFailPut(true);
     let updated = false;
     failed.icon.saveTwItem("10.1234/example", undefined, failed.tw, () => { updated = true; });
-    await failed.container.children[0].events.click({ preventDefault() {} });
+    await failed.saveButton().events.click({ preventDefault() {} });
     assert.equal(updated, true);
     assert.match(failed.progress().children[1].textContent, /Publication saved, but adding default tags failed: Write denied/);
     failed.advanceTime(300000);
     assert.equal(failed.progress().style.display, "block");
+});
+
+test("save tag choice persists when the page banner is rebuilt but resets on a new page", async () => {
+    const env = setup("Tag2");
+    env.icon.saveTwItem("10.1234/example", undefined, env.tw);
+    const checkbox = env.saveTagCheckbox();
+    checkbox.checked = false;
+    checkbox.events.change();
+    await env.saveButton().events.click({ preventDefault() {} });
+    assert.equal(env.requests().length, 0);
+    assert.equal(env.progress().attributes["data-state"], "success");
+
+    env.icon.saveTwItem("10.1234/example", undefined, env.tw);
+    const rebuiltCheckbox = env.saveTagCheckbox(1);
+    assert.equal(rebuiltCheckbox.checked, false);
+    rebuiltCheckbox.checked = true;
+    rebuiltCheckbox.events.change();
+    await env.saveButton(1).events.click({ preventDefault() {} });
+    assert.deepEqual(Array.from(env.tiddler().tags), ["Tag 1", "Existing", "Tag2"]);
+
+    const newPage = setup("Tag2");
+    newPage.icon.saveTwItem("10.1234/another", undefined, newPage.tw);
+    assert.equal(newPage.saveTagCheckbox().checked, true);
+});
+
+test("the save tag choice is locked while saving", async () => {
+    const env = setup("Tag2");
+    let release;
+    env.context.importBibtexToTiddlyWikiByDOI = () => new Promise(resolve => { release = resolve; });
+    env.icon.saveTwItem("10.1234/example", undefined, env.tw);
+    const checkbox = env.saveTagCheckbox();
+    checkbox.checked = false;
+    checkbox.events.change();
+    const saving = env.saveButton().events.click({ preventDefault() {} });
+    assert.equal(checkbox.disabled, true);
+    release("Publication");
+    await saving;
+    assert.equal(checkbox.disabled, false);
+    assert.equal(env.requests().length, 0);
 });
 
 test("save progress persists through stages and shows a dismissible result", async () => {
@@ -211,7 +258,7 @@ test("save progress persists through stages and shows a dismissible result", asy
         return "Publication";
     };
     env.icon.saveTwItem("10.1234/example", undefined, env.tw);
-    const save = env.container.children[0].events.click({ preventDefault() {} });
+    const save = env.saveButton().events.click({ preventDefault() {} });
     const panel = env.progress();
     assert.equal(panel.attributes["data-state"], "working");
     assert.equal(panel.children[0].textContent, "Saving publication — Step 1 of 5");
@@ -245,7 +292,7 @@ test("finalization is step 5 when page capture is skipped", async () => {
     const tagUpdateStarted = new Promise(resolve => { notify = resolve; });
     env.tw.putTiddler = () => new Promise(resolve => { release = resolve; notify(); });
     env.icon.saveTwItem("10.1234/example", undefined, env.tw);
-    const save = env.container.children[0].events.click({ preventDefault() {} });
+    const save = env.saveButton().events.click({ preventDefault() {} });
     await tagUpdateStarted;
     assert.equal(env.progress().children[0].textContent, "Saving publication — Step 5 of 5");
     assert.equal(env.progress().children[1].textContent, "Adding default tags...");
@@ -292,7 +339,7 @@ test("shortcut activates the actual save action inside the banner shadow root", 
     vm.runInContext(read("scripts/context_menu.js"), env.context);
     env.context.context_menu({});
     env.icon.saveTwItem("10.1234/example", undefined, env.tw, title => { saved = title; });
-    const button = env.container.children[0];
+    const button = env.saveButton();
     let saving;
     button.click = () => { saving = button.events.click({ preventDefault() {} }); };
     const getElementById = env.context.document.getElementById;
@@ -305,4 +352,27 @@ test("shortcut activates the actual save action inside the banner shadow root", 
     await saving;
     assert.equal(saved, "Publication");
     assert.deepEqual(Array.from(env.tiddler().tags), ["Tag 1", "Existing", "Tag2"]);
+});
+
+test("shortcut respects the unchecked default tags choice", async () => {
+    const env = setup("Tag2");
+    let listener;
+    env.context.chrome.runtime.onMessage = { addListener: callback => { listener = callback; } };
+    vm.runInContext(read("scripts/context_menu.js"), env.context);
+    env.context.context_menu({});
+    env.icon.saveTwItem("10.1234/example", undefined, env.tw);
+    const button = env.saveButton();
+    const checkbox = env.saveTagCheckbox();
+    checkbox.checked = false;
+    checkbox.events.change();
+    let saving;
+    button.click = () => { saving = button.events.click({ preventDefault() {} }); };
+    const getElementById = env.context.document.getElementById;
+    env.context.document.getElementById = id => id === "tw-banner" ? {
+        shadowRoot: { getElementById: () => button }
+    } : getElementById(id);
+    listener({ from: "save-publication-shortcut" }, {}, () => {});
+    await saving;
+    assert.equal(env.requests().length, 0);
+    assert.equal(env.progress().attributes["data-state"], "success");
 });

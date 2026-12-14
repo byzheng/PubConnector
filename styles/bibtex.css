@@ -120,6 +120,39 @@
   outline-offset: 2px;
 }
 
+.tw-save-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tw-save-default-tags {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid #557d9b;
+  border-radius: 4px;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+}
+
+.tw-save-control:hover .tw-save-default-tags,
+.tw-save-control:focus-within .tw-save-default-tags {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.tw-save-default-tags input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  cursor: pointer;
+}
+
 .tw-icon.tw-highlight {
   background: rgba(112, 150, 179, 0.2);
   border-radius: 4px;

@@ -69,7 +69,10 @@ In the extension options, **Default Tags** accepts a TiddlyWiki list such as `[[
 It is empty by default. When set, these tags are added when saving a publication from a publisher
 page, and a toggle-tags button appears for existing publications on publisher and Google Scholar
 pages. The button adds missing default tags, or removes all default tags when they are already
-present. Other tags are preserved. Refresh the page after changing the option.
+present. Other tags are preserved. On a publisher page, hover over or focus Save to reveal the
+**Add default tags** checkbox at its lower-right corner. Uncheck it to omit default tags for that
+page; the choice resets when the page loads or reloads and also applies to the save shortcut.
+Refresh the page after changing the option.
 
 ### Save shortcut
 

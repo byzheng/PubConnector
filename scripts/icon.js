@@ -23,6 +23,7 @@ function Icon(options, container) {
     let this_container = container;
     const this_href = window.location.href;
     let notificationTimer;
+    let applyDefaultTags = true;
     function setContainer(container) {
         if (container) {
             this_container = container;
@@ -245,8 +246,35 @@ function Icon(options, container) {
     }
 
     function saveTwItem(doi, container, tw_api, onSaved) {
-        const elements = createElementByURL("#", "images/Save.svg", container)
+        const tags = tw_api.parseStringArray(this_options.defaulttags || "");
+        const saveContainer = tags.length > 0 ? document.createElement("span") : undefined;
+        if (saveContainer) {
+            saveContainer.classList.add("tw-save-control");
+            if (container || this_container) {
+                (container || this_container).appendChild(saveContainer);
+            }
+        }
+        const elements = createElementByURL("#", "images/Save.svg", saveContainer || container)
         elements[0].setAttribute("id", "pubconnector-save-publication");
+        elements[0].setAttribute("aria-label", "Save publication");
+        elements[0].title = tags.length > 0
+            ? "Save publication (hover or focus for default tags option)"
+            : "Save publication";
+        let tagCheckbox;
+        if (saveContainer) {
+            const label = document.createElement("label");
+            label.classList.add("tw-save-default-tags");
+            label.title = "Add default tags when saving";
+            tagCheckbox = document.createElement("input");
+            tagCheckbox.type = "checkbox";
+            tagCheckbox.checked = applyDefaultTags;
+            tagCheckbox.setAttribute("aria-label", "Add default tags when saving");
+            tagCheckbox.addEventListener("change", function () {
+                applyDefaultTags = tagCheckbox.checked;
+            });
+            label.appendChild(tagCheckbox);
+            saveContainer.appendChild(label);
+        }
         let isSaving = false;
         elements[0].addEventListener("click", async function (event) {
             event.preventDefault();
@@ -254,6 +282,10 @@ function Icon(options, container) {
                 return;
             }
             isSaving = true;
+            const shouldApplyDefaultTags = tagCheckbox && tagCheckbox.checked;
+            if (tagCheckbox) {
+                tagCheckbox.disabled = true;
+            }
             showSaveProgress("Starting save...");
             let savedTitle;
             let tagError;
@@ -265,8 +297,7 @@ function Icon(options, container) {
                     return;
                 }
                 showSaveProgress("Finalizing save...", "working", 5);
-                const tags = tw_api.parseStringArray(this_options.defaulttags || "");
-                if (tags.length > 0) {
+                if (shouldApplyDefaultTags) {
                     try {
                         showSaveProgress("Adding default tags...", "working", 5);
                         await tw_api.putTiddler(savedTitle, tags);
@@ -292,6 +323,9 @@ function Icon(options, container) {
                 showSaveProgress(savedTitle ? `Publication saved, but refresh failed: ${message}.${tagMessage}` : `Save failed: ${message}`, "error");
             } finally {
                 isSaving = false;
+                if (tagCheckbox) {
+                    tagCheckbox.disabled = false;
+                }
             }
         });
     }
