@@ -196,6 +196,8 @@ test("saving a publication adds default tags and reports partial failures", asyn
     await failed.container.children[0].events.click({ preventDefault() {} });
     assert.equal(updated, true);
     assert.match(failed.progress().children[1].textContent, /Publication saved, but adding default tags failed: Write denied/);
+    failed.advanceTime(300000);
+    assert.equal(failed.progress().style.display, "block");
 });
 
 test("save progress persists through stages and shows a dismissible result", async () => {
@@ -276,9 +278,9 @@ test("save errors remain visible with their details", async () => {
     assert.equal(env.progress().attributes["data-state"], "error");
     assert.match(env.progress().children[1].textContent, /Zotero unavailable/);
     assert.equal(env.progress().children[2].hidden, false);
-    env.advanceTime(29999);
+    env.advanceTime(300000);
     assert.equal(env.progress().style.display, "block");
-    env.advanceTime(1);
+    env.progress().children[2].events.click();
     assert.equal(env.progress().style.display, "none");
 });
 

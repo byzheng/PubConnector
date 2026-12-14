@@ -110,7 +110,7 @@ function Icon(options, container) {
         panel.children[1].textContent = message;
         panel.children[2].hidden = state === "working";
         panel.style.display = "block";
-        if (state !== "working") {
+        if (state === "success") {
             saveProgressTimer = setTimeout(() => {
                 panel.style.display = "none";
                 saveProgressTimer = undefined;
