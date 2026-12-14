@@ -28,19 +28,8 @@ export function domainType(href) {
 }
 
 
-export function getDOI() {
-    var doi_sel = [
-        "meta[name='dc.Identifier' i][scheme='doi' i]",
-        "meta[name='dc.Identifier' i]",
-        "meta[name='citation_doi' i]",
-        "meta[property='citation_doi' i]",
-        "meta[name='DC.Identifier.DOI' i]",
-        'ul.nova-legacy-e-list li +li a.nova-legacy-e-link[href*="doi.org"]', // for researchgate
-        'div strong +a[href*="doi.org"]', // for IEEE
-        'li[data-test-id="paper-doi"] .doi__link', // for sematic
-        "span[data-testid='publication-doi']"
-    ];
-
+export function getDOI(doi_sel) {
+    // The host supplies selectors for metadata and sites such as ResearchGate, IEEE and Semantic Scholar.
     function isValidDOI(doi) {
         const doiRegex = /^10.\d{4,9}\/[-._;()/:a-zA-Z0-9]+$/i;
         return doiRegex.test(doi);

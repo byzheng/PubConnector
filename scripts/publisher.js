@@ -8,9 +8,9 @@ async function Publisher(options) {
     const tw_api = await dynamicLoadScript('scripts/api/tiddlywiki-api.js');
     const this_tw = tw_api.Tiddlywiki(options.tiddlywikihost);
 
-    async function waitForDOI(maxAttempts = 10, delayMs = 500) {
+    async function waitForDOI(selectors, maxAttempts = 10, delayMs = 500) {
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
-            const doi = helper.getDOI();
+            const doi = helper.getDOI(selectors);
             if (doi !== undefined) {
                 return doi;
             }
@@ -20,7 +20,8 @@ async function Publisher(options) {
     }
 
     async function execute() {
-        var doi = await waitForDOI();
+        const selectors = await this_tw.getDOISelectors();
+        var doi = await waitForDOI(selectors);
         if (doi === undefined) {
             return;
         }

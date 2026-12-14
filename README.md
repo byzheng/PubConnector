@@ -84,6 +84,9 @@ When saving a publication, the progress card shows the current Zotero, BibTeX, T
 
 In any pages which can find an **DOI**.
 
+Publisher DOI selectors are loaded from `/literature/doi-selectors` on the configured TiddlyWiki
+host. The route must return a successful response with a `selectors` array; if it is unavailable,
+the publisher banner cannot detect the DOI.
 
 * A link back to TiddlyWiki and open tiddler with tag `bibtex-entry` by matching **DOI** in field `bibtex-doi`
 * A link to [Google Scholar](https://scholar.google.com) by searching **DOI**

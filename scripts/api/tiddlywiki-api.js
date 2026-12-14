@@ -285,6 +285,16 @@ export function Tiddlywiki(host) {
         });
     }
 
+    async function getDOISelectors() {
+        const result = await request("/literature/doi-selectors");
+        if (!result || result.status !== "success" || result.code !== 200 ||
+            !Array.isArray(result.selectors) ||
+            !result.selectors.every(selector => typeof selector === "string" && selector.trim())) {
+            throw new Error("Invalid DOI selectors response from TiddlyWiki");
+        }
+        return result.selectors;
+    }
+
 
     async function getTiddlerByDOI(doi) {
         if (!doi || doi.trim() === "") {
@@ -369,6 +379,7 @@ export function Tiddlywiki(host) {
         putTiddler: putTiddler,
         saveScholarAuthorCites: saveScholarAuthorCites,
         addNewBibtex: addNewBibtex,
+        getDOISelectors: getDOISelectors,
         parseStringArray: parseStringArray
     };
 }
