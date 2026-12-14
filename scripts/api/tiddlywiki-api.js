@@ -269,6 +269,24 @@ export function Tiddlywiki(host) {
         }
     }
 
+    async function toggleDefaultTags(title, tags) {
+        const path = `/recipes/default/tiddlers/${encodeURIComponent(title)}`;
+        const tiddler = await request(path);
+        if (!tiddler || typeof tiddler !== "object" || Array.isArray(tiddler)) {
+            throw new Error("Cannot update tags: TiddlyWiki returned an invalid tiddler");
+        }
+        const existingTags = parseStringArray(tiddler.tags || []);
+        if (!existingTags) {
+            throw new Error("Cannot update tags: TiddlyWiki returned invalid tags");
+        }
+        const allPresent = tags.every(tag => existingTags.includes(tag));
+        const updatedTags = allPresent
+            ? existingTags.filter(tag => !tags.includes(tag))
+            : [...new Set([...existingTags, ...tags])];
+        await request(path, "PUT", { ...tiddler, tags: updatedTags });
+        return { tags: updatedTags, removed: allPresent };
+    }
+
 
     async function saveScholarAuthorCites(author, cites) {
         const path = "authors/scholar/update";
@@ -377,6 +395,7 @@ export function Tiddlywiki(host) {
         getTiddlerByURL: getTiddlerByURL,
         getTiddlerText: getTiddlerText,
         putTiddler: putTiddler,
+        toggleDefaultTags: toggleDefaultTags,
         saveScholarAuthorCites: saveScholarAuthorCites,
         addNewBibtex: addNewBibtex,
         getDOISelectors: getDOISelectors,

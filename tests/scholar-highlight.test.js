@@ -12,12 +12,15 @@ test("Scholar highlights icons using the titles returned by the configured filte
     const api = await import(`data:text/javascript;base64,${Buffer.from(apiSource).toString("base64")}`);
     const parseStringArray = api.Tiddlywiki().parseStringArray;
 
-    async function run(filter, resultTitles, itemTags, clickTags) {
+    async function run(filter, resultTitles, itemTags, clickTags, clickIndex = 0) {
         const icons = [];
         const actions = [];
         const items = itemTags.map((tags, index) => {
             const icon = { classes: new Set(), title: "" };
-            icon.classList = { add: name => icon.classes.add(name) };
+            icon.classList = {
+                add: name => icon.classes.add(name),
+                remove: name => icon.classes.delete(name)
+            };
             icons.push(icon);
             return {
                 dataset: { cid: String(index) },
@@ -63,7 +66,7 @@ test("Scholar highlights icons using the titles returned by the configured filte
         const scholar = await context.Scholar({ tiddlywikihost: "http://localhost:8080", highlighttags: filter });
         await scholar.execute();
         if (clickTags) {
-            await actions[0].callback(clickTags);
+            await actions[clickIndex].callback(clickTags);
         }
         return { filters, actions, icons: allIcons.map(icon => ({
             highlighted: icon.classes.has("tw-highlight"),
@@ -87,6 +90,11 @@ test("Scholar highlights icons using the titles returned by the configured filte
     assert.equal(tagged.actions[0].title, "Publication");
     assert.equal(tagged.actions[0].size, "tw-svg-small");
     assert.equal(tagged.icons[0].highlighted, true);
+    const removed = await run(filter, ["Reading"], [["Reading"], ["Reading"]], ["Other"]);
+    assert.deepEqual(removed.icons.map(icon => icon.highlighted), [false, true]);
+    assert.equal(removed.icons[0].title, "");
+    const stillHighlighted = await run(filter, ["Reading", "Other"], [["Reading"]], ["Other"]);
+    assert.equal(stillHighlighted.icons[0].highlighted, true);
 });
 
 test("Scholar author publication rows receive the default-tags action", async () => {

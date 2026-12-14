@@ -24,6 +24,7 @@ function setup(defaulttags) {
 
     let tiddler = { title: "Publication", tags: "[[Tag 1]] Existing", text: "existing content" };
     let requests = [];
+    let failGet = false;
     let failPut = false;
     let releasePut;
     let holdPut = false;
@@ -43,7 +44,7 @@ function setup(defaulttags) {
             sendMessage: (request, callback) => {
                 requests.push(request);
                 if (request.method === "GET") {
-                    callback({ success: true, data: tiddler });
+                    callback(failGet ? { success: false, error: "Read denied" } : { success: true, data: tiddler });
                 } else if (failPut) {
                     callback({ success: false, error: "Write denied" });
                 } else {
@@ -87,18 +88,19 @@ function setup(defaulttags) {
                 }
             }
         },
+        setFailGet: value => { failGet = value; },
         setFailPut: value => { failPut = value; },
         setHoldPut: value => { holdPut = value; },
         releasePut: () => releasePut()
     };
 }
 
-test("add-tags button parses TiddlyWiki lists, merges existing tags, and prevents duplicate writes", async () => {
+test("default-tags button adds missing tags, removes all when present, and prevents duplicate writes", async () => {
     const env = setup("[[Tag 1]] Tag2 [[Tag 1]]");
     let callbackTags;
     const button = env.icon.addDefaultTags("Publication", undefined, env.tw, tags => { callbackTags = tags; }, "tw-svg-small");
     assert.equal(button.tagName, "button");
-    assert.equal(button.attributes["aria-label"], "Add default tags");
+    assert.equal(button.attributes["aria-label"], "Toggle default tags");
     assert.equal(env.container.children[0], button);
 
     env.setHoldPut(true);
@@ -110,10 +112,20 @@ test("add-tags button parses TiddlyWiki lists, merges existing tags, and prevent
     env.releasePut();
     await first;
     assert.equal(button.disabled, false);
-    assert.deepEqual(Array.from(callbackTags), ["Tag 1", "Tag2"]);
+    assert.deepEqual(Array.from(callbackTags), ["Tag 1", "Existing", "Tag2"]);
     assert.deepEqual(Array.from(env.tiddler().tags), ["Tag 1", "Existing", "Tag2"]);
     assert.equal(env.tiddler().text, "existing content");
     assert.equal(env.notification().textContent, "Default tags added.");
+
+    env.setHoldPut(false);
+    await button.events.click();
+    assert.deepEqual(Array.from(callbackTags), ["Existing"]);
+    assert.deepEqual(Array.from(env.tiddler().tags), ["Existing"]);
+    assert.equal(env.tiddler().text, "existing content");
+    assert.equal(env.notification().textContent, "Default tags removed.");
+
+    await button.events.click();
+    assert.deepEqual(Array.from(env.tiddler().tags), ["Existing", "Tag 1", "Tag2"]);
 });
 
 test("default tag lists support names that match object properties", async () => {
@@ -136,8 +148,20 @@ test("empty tags hide the action and failed writes report an error", async () =>
     await button.events.click();
     assert.equal(refreshed, false);
     assert.equal(button.disabled, false);
-    assert.match(env.notification().textContent, /Failed to add default tags: Write denied/);
+    assert.match(env.notification().textContent, /Failed to toggle default tags: Write denied/);
     assert.equal(env.tiddler().tags, "[[Tag 1]] Existing");
+
+    const removing = setup("[[Tag 1]]");
+    removing.setFailPut(true);
+    await removing.icon.addDefaultTags("Publication", undefined, removing.tw).events.click();
+    assert.match(removing.notification().textContent, /Failed to toggle default tags: Write denied/);
+    assert.equal(removing.tiddler().tags, "[[Tag 1]] Existing");
+
+    const unreadable = setup("Tag2");
+    unreadable.setFailGet(true);
+    await unreadable.icon.addDefaultTags("Publication", undefined, unreadable.tw).events.click();
+    assert.match(unreadable.notification().textContent, /Failed to toggle default tags: Read denied/);
+    assert.equal(unreadable.requests().filter(request => request.method === "PUT").length, 0);
 });
 
 test("a successful tag update reports a refresh failure without claiming the write failed", async () => {

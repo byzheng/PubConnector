@@ -202,8 +202,8 @@ function Icon(options, container) {
         const button = document.createElement("button");
         button.type = "button";
         button.classList.add("tw-icon", "tw-default-tags");
-        button.title = "Add default tags";
-        button.setAttribute("aria-label", "Add default tags");
+        button.title = "Toggle default tags";
+        button.setAttribute("aria-label", "Toggle default tags");
         const img = document.createElement("img");
         img.src = chrome.runtime.getURL("images/TagPlus.svg");
         img.alt = "";
@@ -214,24 +214,26 @@ function Icon(options, container) {
                 return;
             }
             button.disabled = true;
+            let result;
             try {
-                await tw_api.putTiddler(title, tags);
+                result = await tw_api.toggleDefaultTags(title, tags);
             } catch (error) {
-                console.error("Failed to add default tags:", error);
+                console.error("Failed to toggle default tags:", error);
                 const message = error instanceof Error ? error.message : String(error);
-                showNotification(`Failed to add default tags: ${message}`, 4000);
+                showNotification(`Failed to toggle default tags: ${message}`, 4000);
                 button.disabled = false;
                 return;
             }
-            showNotification("Default tags added.", 2000);
+            const action = result.removed ? "removed" : "added";
+            showNotification(`Default tags ${action}.`, 2000);
             try {
                 if (typeof onTagged === "function") {
-                    await onTagged(tags);
+                    await onTagged(result.tags);
                 }
             } catch (error) {
-                console.error("Default tags were added, but refresh failed:", error);
+                console.error(`Default tags were ${action}, but refresh failed:`, error);
                 const message = error instanceof Error ? error.message : String(error);
-                showNotification(`Default tags added, but refresh failed: ${message}`, 4000);
+                showNotification(`Default tags ${action}, but refresh failed: ${message}`, 4000);
             } finally {
                 button.disabled = false;
             }

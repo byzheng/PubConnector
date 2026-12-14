@@ -67,8 +67,9 @@ After completing these prerequisites, **PubConnector** will be ready to link you
 
 In the extension options, **Default Tags** accepts a TiddlyWiki list such as `[[Tag 1]] Tag2`.
 It is empty by default. When set, these tags are added when saving a publication from a publisher
-page, and an add-tags button appears for existing publications on publisher and Google Scholar
-pages. Existing tags are preserved. Refresh the page after changing the option.
+page, and a toggle-tags button appears for existing publications on publisher and Google Scholar
+pages. The button adds missing default tags, or removes all default tags when they are already
+present. Other tags are preserved. Refresh the page after changing the option.
 
 ### Save shortcut
 
