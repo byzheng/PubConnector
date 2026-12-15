@@ -10,7 +10,7 @@ async function Banner(options) {
     const this_icon = Icon(options);
     const this_href = window.location.href;
     const bannerStyleText = await loadBannerStyles();
-    let this_container, this_shadow, this_panel, this_content, this_toggle, this_tiddler, collapseTimer, attentionTimer, expandedWidth, resizeObserver, highlightTagsPromise, publisherRenderToken = 0;
+    let this_container, this_shadow, this_panel, this_content, this_toggle, this_grip, this_tiddler, collapseTimer, attentionTimer, expandedWidth, resizeObserver, highlightTagsPromise, publisherRenderToken = 0;
 
     async function loadBannerStyles() {
         const cssUrl = chrome.runtime.getURL("styles/bibtex.css");
@@ -49,6 +49,11 @@ async function Banner(options) {
         this_panel = document.createElement("div");
         this_panel.className = "tw-banner-shell";
 
+        this_grip = document.createElement("div");
+        this_grip.className = "tw-banner-grip";
+        this_grip.title = "Drag to move banner";
+        this_grip.setAttribute("aria-hidden", "true");
+
         this_toggle = document.createElement("button");
         this_toggle.type = "button";
         this_toggle.className = "tw-banner-toggle";
@@ -86,6 +91,7 @@ async function Banner(options) {
             }
         });
 
+        this_panel.appendChild(this_grip);
         this_panel.appendChild(this_toggle);
         this_panel.appendChild(this_content);
         this_shadow.appendChild(style);
@@ -318,7 +324,8 @@ async function Banner(options) {
         const styles = window.getComputedStyle(this_panel);
         const horizontalPadding = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
         const horizontalBorder = parseFloat(styles.borderLeftWidth) + parseFloat(styles.borderRightWidth);
-        expandedWidth = Math.ceil(this_content.scrollWidth + horizontalPadding + horizontalBorder + 2);
+        const gap = parseFloat(styles.columnGap);
+        expandedWidth = Math.ceil(this_content.scrollWidth + this_grip.offsetWidth + gap + horizontalPadding + horizontalBorder + 2);
         if (!isCollapsed()) {
             this_panel.style.width = `${expandedWidth}px`;
         }

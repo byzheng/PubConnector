@@ -38,6 +38,8 @@ class Element {
     setAttribute(name, value) { this.attributes[name] = value; }
     addEventListener(name, callback) { this.events[name] = callback; }
     querySelector(selector) { return this.children.find(child => child.tagName === selector) || null; }
+    get offsetWidth() { return this.className === "tw-banner-grip" ? 20 : 0; }
+    get offsetHeight() { return 0; }
     remove() { this.isConnected = false; }
 }
 
@@ -83,7 +85,7 @@ test("publisher banner highlights matching tags, including after saving, and cle
             location: { href: "https://example.com/article" },
             setTimeout: () => 1,
             requestAnimationFrame: callback => callback(),
-            getComputedStyle: () => ({ paddingLeft: "0", paddingRight: "0", borderLeftWidth: "0", borderRightWidth: "0" })
+            getComputedStyle: () => ({ paddingLeft: "0", paddingRight: "0", borderLeftWidth: "0", borderRightWidth: "0", columnGap: "5.6px" })
         },
         chrome: { runtime: { getURL: value => value } },
         fetch: async () => ({ text: async () => read("styles/bibtex.css") }),
@@ -105,7 +107,7 @@ test("publisher banner highlights matching tags, including after saving, and cle
     tiddler = { title: "Publication", tags: "Other [[Climate Change]]" };
     await onSaved();
     const panel = banner.container().shadowRoot.children[1];
-    const toggle = panel.children[0];
+    const toggle = panel.children[1];
     assert.equal(filterCalls, 1);
     assert.equal(toggle.classList.contains("tw-highlight"), true);
     assert.match(toggle.attributes["aria-label"], /highlighted/);
@@ -147,13 +149,12 @@ test("publisher banner is not displayed empty while the initial item lookup is p
             location: { href: "https://example.com/article" },
             setTimeout: () => 1,
             requestAnimationFrame: callback => callback(),
-            getComputedStyle: () => ({ paddingLeft: "0", paddingRight: "0", borderLeftWidth: "0", borderRightWidth: "0" })
+            getComputedStyle: () => ({ paddingLeft: "0", paddingRight: "0", borderLeftWidth: "0", borderRightWidth: "0", columnGap: "5.6px" }),
+            innerWidth: 1000,
+            innerHeight: 800
         },
         chrome: { runtime: { getURL: value => value } },
         fetch: async () => ({ text: async () => read("styles/bibtex.css") }),
-        dynamicLoadScript: async script => script.includes("tiddlywiki-api") ? {
-            Tiddlywiki: () => ({ getTiddlerByDOI: () => tiddlerLookup })
-        } : {},
         Icon: () => icon,
         Zotero: () => ({ searchItemsByDOI: () => { markZoteroStarted(); return zoteroLookup; } }),
         dragElement: () => {},
@@ -161,6 +162,10 @@ test("publisher banner is not displayed empty while the initial item lookup is p
         console
     };
     vm.createContext(context);
+    vm.runInContext(read("scripts/utils.js"), context);
+    context.dynamicLoadScript = async script => script.includes("tiddlywiki-api") ? {
+        Tiddlywiki: () => ({ getTiddlerByDOI: () => tiddlerLookup })
+    } : {};
     vm.runInContext(read("scripts/banner.js"), context);
     const banner = await context.Banner({ tiddlywikihost: "http://localhost:8080" });
     const rendering = banner.publisher("10.1234/example");
@@ -170,10 +175,22 @@ test("publisher banner is not displayed empty while the initial item lookup is p
     finishTiddlerLookup(null);
     await zoteroStarted;
     const panel = banner.container().shadowRoot.children[1];
+    const grip = panel.children[0];
+    assert.equal(grip.className, "tw-banner-grip");
+    assert.equal(grip.title, "Drag to move banner");
     assert.equal(iconContainer.children.length, 3);
     panel.events.mouseenter();
     assert.equal(panel.classList.contains("tw-banner-collapsed"), false);
-    assert.equal(panel.style.width, "152px");
+    assert.equal(panel.style.width, "178px");
+    const container = banner.container();
+    container.offsetTop = 20;
+    container.offsetLeft = 100;
+    container.onmousedown({ target: { closest: () => null }, clientX: 100, clientY: 20, preventDefault() {} });
+    document.onmousemove({ clientX: 120, clientY: 30, preventDefault() {} });
+    assert.equal(container.style.left, "120px");
+    assert.equal(container.style.top, "30px");
+    document.onmouseup();
+    assert.equal(document.onmousemove, null);
     finishZoteroLookup(null);
     await rendering;
 });

@@ -35,6 +35,35 @@
   animation: tw-banner-pulse 1.8s ease-in-out infinite;
 }
 
+.tw-banner-grip {
+  display: flex;
+  flex: 0 0 20px;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  border-radius: 6px;
+  cursor: grab;
+}
+
+.tw-banner-grip::before {
+  content: "";
+  width: 12px;
+  height: 18px;
+  background: radial-gradient(circle, #59615d 1.5px, transparent 1.6px) 0 0 / 6px 6px;
+}
+
+.tw-banner-grip:hover {
+  background-color: rgba(255, 255, 255, 0.4);
+}
+
+.tw-banner-grip:active {
+  cursor: grabbing;
+}
+
+.tw-banner-shell.tw-banner-collapsed .tw-banner-grip {
+  display: none;
+}
+
 .tw-banner-content {
   all: initial;
   display: flex;
