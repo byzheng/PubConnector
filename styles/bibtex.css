@@ -15,7 +15,7 @@
   border: 1px solid #ccc;
   border-radius: 1.5em;
   background-color: #c8ccc9;
-  box-shadow: 0 4px 8px rgba(0,0,0,.2), 0 6px 20px rgba(0,0,0,.19);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, .2), 0 6px 20px rgba(0, 0, 0, .19);
   font-size: 14px;
   line-height: 1;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
@@ -176,8 +176,8 @@
 }
 
 .tw-save-default-tags input {
-  width: 20px;
-  height: 20px;
+  width: 14px;
+  height: 14px;
   margin: 0;
   cursor: pointer;
 }
@@ -202,129 +202,134 @@
     transform: scale(1);
     box-shadow: 0 0 0 3px rgba(47, 49, 51, 0.12), 0 10px 24px rgba(0, 0, 0, 0.22);
   }
+
   50% {
     transform: scale(1.06);
     box-shadow: 0 0 0 6px rgba(47, 49, 51, 0.08), 0 12px 28px rgba(0, 0, 0, 0.28);
   }
+
   100% {
     transform: scale(1);
     box-shadow: 0 0 0 3px rgba(47, 49, 51, 0.12), 0 10px 24px rgba(0, 0, 0, 0.22);
   }
 }
+
 /* END_SHADOW_BANNER */
 
 #tw-banner {
-    all: initial;
+  all: initial;
 
-    display: flex;
-    align-items: center;
+  display: flex;
+  align-items: center;
   justify-content: flex-start;
-    gap: 0.4em;
-    white-space: nowrap;
+  gap: 0.4em;
+  white-space: nowrap;
   overflow: hidden;
   transition: width 0.18s ease, padding 0.18s ease, border-radius 0.18s ease;
 
-    position: fixed;
-    top: 1em;
-    right: 2em;
+  position: fixed;
+  top: 1em;
+  right: 2em;
   min-width: 0;
-    height: 55px;
-    z-index: 99999;
+  height: 55px;
+  z-index: 99999;
 
-    box-sizing: border-box;
-    padding: 0.1em 0.3em;
-    border: 1px solid #ccc;
-    border-radius: 1.5em;
-    background-color: #c8ccc9;
-    box-shadow: 0 4px 8px rgba(0,0,0,.2),
-                0 6px 20px rgba(0,0,0,.19);
+  box-sizing: border-box;
+  padding: 0.1em 0.3em;
+  border: 1px solid #ccc;
+  border-radius: 1.5em;
+  background-color: #c8ccc9;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, .2),
+    0 6px 20px rgba(0, 0, 0, .19);
 
-    /* restore typography */
-    font-size: 14px;
-    line-height: 1;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  /* restore typography */
+  font-size: 14px;
+  line-height: 1;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 #tw-banner:before {
-    content: none;
+  content: none;
 }
 
-  #tw-banner.tw-banner-collapsed {
-    width: 44px !important;
-    height: 44px;
-    padding: 0.2em;
-    border-radius: 999px;
-    border-color: #2f3133;
-    background: linear-gradient(135deg, #f7f8f7 0%, #c8ccc9 100%);
+#tw-banner.tw-banner-collapsed {
+  width: 44px !important;
+  height: 44px;
+  padding: 0.2em;
+  border-radius: 999px;
+  border-color: #2f3133;
+  background: linear-gradient(135deg, #f7f8f7 0%, #c8ccc9 100%);
+  box-shadow: 0 0 0 3px rgba(47, 49, 51, 0.12),
+    0 10px 24px rgba(0, 0, 0, 0.22);
+}
+
+#tw-banner.tw-banner-collapsed.tw-banner-attention {
+  animation: tw-banner-pulse 1.8s ease-in-out infinite;
+}
+
+.tw-banner-content {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+#tw-banner.tw-banner-collapsed .tw-banner-content {
+  display: none;
+}
+
+.tw-banner-toggle {
+  all: unset;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.45);
+}
+
+#tw-banner.tw-banner-collapsed .tw-banner-toggle {
+  display: inline-flex;
+}
+
+.tw-banner-toggle:hover {
+  background-color: rgba(255, 255, 255, 0.7);
+}
+
+#tw-banner.tw-banner-collapsed .tw-banner-toggle {
+  background-color: rgba(47, 49, 51, 0.08);
+}
+
+#tw-banner.tw-banner-collapsed .tw-banner-toggle:hover {
+  background-color: rgba(47, 49, 51, 0.16);
+}
+
+.tw-banner-toggle-icon {
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+}
+
+@keyframes tw-banner-pulse {
+  0% {
+    transform: scale(1);
     box-shadow: 0 0 0 3px rgba(47, 49, 51, 0.12),
-          0 10px 24px rgba(0, 0, 0, 0.22);
+      0 10px 24px rgba(0, 0, 0, 0.22);
   }
 
-  #tw-banner.tw-banner-collapsed.tw-banner-attention {
-    animation: tw-banner-pulse 1.8s ease-in-out infinite;
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 6px rgba(47, 49, 51, 0.08),
+      0 12px 28px rgba(0, 0, 0, 0.28);
   }
 
-  .tw-banner-content {
-    display: flex;
-    align-items: center;
-    gap: 0.4em;
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 3px rgba(47, 49, 51, 0.12),
+      0 10px 24px rgba(0, 0, 0, 0.22);
   }
-
-  #tw-banner.tw-banner-collapsed .tw-banner-content {
-    display: none;
-  }
-
-  .tw-banner-toggle {
-    all: unset;
-    width: 40px;
-    height: 40px;
-    border-radius: 999px;
-    cursor: pointer;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    background-color: rgba(255, 255, 255, 0.45);
-  }
-
-  #tw-banner.tw-banner-collapsed .tw-banner-toggle {
-    display: inline-flex;
-  }
-
-  .tw-banner-toggle:hover {
-    background-color: rgba(255, 255, 255, 0.7);
-  }
-
-  #tw-banner.tw-banner-collapsed .tw-banner-toggle {
-    background-color: rgba(47, 49, 51, 0.08);
-  }
-
-  #tw-banner.tw-banner-collapsed .tw-banner-toggle:hover {
-    background-color: rgba(47, 49, 51, 0.16);
-  }
-
-  .tw-banner-toggle-icon {
-    width: 24px;
-    height: 24px;
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
-  }
-
-  @keyframes tw-banner-pulse {
-    0% {
-      transform: scale(1);
-      box-shadow: 0 0 0 3px rgba(47, 49, 51, 0.12),
-            0 10px 24px rgba(0, 0, 0, 0.22);
-    }
-    50% {
-      transform: scale(1.06);
-      box-shadow: 0 0 0 6px rgba(47, 49, 51, 0.08),
-            0 12px 28px rgba(0, 0, 0, 0.28);
-    }
-    100% {
-      transform: scale(1);
-      box-shadow: 0 0 0 3px rgba(47, 49, 51, 0.12),
-            0 10px 24px rgba(0, 0, 0, 0.22);
-    }
-  }
+}
 
 #tw-banner-header {
   padding: 2px;
@@ -332,36 +337,38 @@
 }
 
 .tw-icon {
-    color:#7096b3;
-    margin: 0em 0.2em;
-    padding: 0em 0.2em;
-    vertical-align: middle;
+  color: #7096b3;
+  margin: 0em 0.2em;
+  padding: 0em 0.2em;
+  vertical-align: middle;
 }
 
 .tw-icon-tiny {
-  color:#7096b3;
+  color: #7096b3;
   margin: 0em 0em;
   padding: 0em 0em;
   vertical-align: middle;
 }
 
 .tw-svg {
-    width: 40px;
-    height: 50px;
+  width: 40px;
+  height: 50px;
 }
 
 .tw-svg-small {
-    width: 24px;
-    height: 24px;
+  width: 24px;
+  height: 24px;
 }
 
 
 .tw-svg-inline {
-  height: 1em !important;  
-  width: auto;  
-  vertical-align: middle; 
-  margin: 0 !important;     /* Remove any margin */
-  padding: 0 !important;    /* Remove any padding */
+  height: 1em !important;
+  width: auto;
+  vertical-align: middle;
+  margin: 0 !important;
+  /* Remove any margin */
+  padding: 0 !important;
+  /* Remove any padding */
   border: none !important;
 }
 
@@ -369,16 +376,17 @@
 
 
 .tw-tag {
-    margin: 0.2em 0.2em;
-    padding: 0.4em 1em;
-    border: 1px solid #ccc;
-    border-radius: 1.5em;
-    box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
-    display: inline-block;
+  margin: 0.2em 0.2em;
+  padding: 0.4em 1em;
+  border: 1px solid #ccc;
+  border-radius: 1.5em;
+  box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
+  display: inline-block;
 }
 
 .tw-scholar-author {
-  background-color: #f5e6e6; /* subtle light red/pink */
+  background-color: #f5e6e6;
+  /* subtle light red/pink */
   border: 1px dashed #d99a9a;
   color: #a33;
   font-style: bold;
@@ -388,15 +396,15 @@
 
 
 .tw-colleague {
-    background-color:#ecf8ec;
+  background-color: #ecf8ec;
 }
 
 .tw-domain {
-    background-color:#c8dee8;
+  background-color: #c8dee8;
 }
 
 .tw-place {
-    background-color:#e8e5d8;
+  background-color: #e8e5d8;
 }
 
 
@@ -444,15 +452,15 @@
   bottom: 120%;
   left: 50%;
   transform: translateX(-50%);
-  white-space: normal; 
+  white-space: normal;
   opacity: 0;
   transition: opacity 0.3s ease-in-out;
   font-size: 12px;
   pointer-events: none;
-  width: auto;  
+  width: auto;
   max-width: 600px;
   min-width: 400px;
-  height: auto;  
+  height: auto;
   word-wrap: break-word;
 }
 
@@ -469,8 +477,10 @@
   display: none;
   position: fixed;
   top: 10px;
-  left: 50%;  /* Center it horizontally */
-  transform: translateX(-50%);  /* Shift it back by half its width */
+  left: 50%;
+  /* Center it horizontally */
+  transform: translateX(-50%);
+  /* Shift it back by half its width */
   background: rgb(192, 192, 139);
   padding: 10px;
   border-radius: 5px;
@@ -497,9 +507,18 @@
   overflow-wrap: anywhere;
 }
 
-.tw-save-progress[data-state="success"] { border-left-color: #16a34a; }
-.tw-save-progress[data-state="error"] { border-left-color: #dc2626; }
-.tw-save-progress-title { font-weight: 700; }
+.tw-save-progress[data-state="success"] {
+  border-left-color: #16a34a;
+}
+
+.tw-save-progress[data-state="error"] {
+  border-left-color: #dc2626;
+}
+
+.tw-save-progress-title {
+  font-weight: 700;
+}
+
 .tw-save-progress[data-state="working"] .tw-save-progress-title::before {
   content: "";
   display: inline-block;
@@ -511,11 +530,23 @@
   border-radius: 50%;
   animation: tw-save-spin 0.8s linear infinite;
 }
-@keyframes tw-save-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) {
-  .tw-save-progress[data-state="working"] .tw-save-progress-title::before { animation: none; }
+
+@keyframes tw-save-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
-.tw-save-progress-detail { margin-top: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tw-save-progress[data-state="working"] .tw-save-progress-title::before {
+    animation: none;
+  }
+}
+
+.tw-save-progress-detail {
+  margin-top: 4px;
+}
+
 .tw-save-progress button {
   margin-top: 10px;
   padding: 4px 10px;
@@ -532,8 +563,10 @@
 .listing-title-flex {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start; /* allow title to wrap naturally */
-  flex-wrap: nowrap;       /* prevent the right icons from wrapping down */
+  align-items: flex-start;
+  /* allow title to wrap naturally */
+  flex-wrap: nowrap;
+  /* prevent the right icons from wrapping down */
   gap: 1em;
 }
 
@@ -543,11 +576,13 @@
   flex-shrink: 0;
   align-items: center;
   gap: 0.3em;
-  white-space: nowrap; /* keeps both icons in one line */
+  white-space: nowrap;
+  /* keeps both icons in one line */
 }
 
 /* Optional: control the max width of the title if needed */
-.listing-title-flex > a.ng-binding {
+.listing-title-flex>a.ng-binding {
   flex: 1 1 auto;
-  min-width: 0;  /* allow flex item to shrink properly */
+  min-width: 0;
+  /* allow flex item to shrink properly */
 }
