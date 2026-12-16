@@ -4,7 +4,7 @@ async function Banner(options) {
     const this_options = options || {};
     const collapseDelayMs = this_options.bannerCollapseDelayMs || 3000;
     const collapsedAttentionMs = this_options.bannerAttentionMs || 5000;
-    
+
     const tw_api = await dynamicLoadScript('scripts/api/tiddlywiki-api.js');
     const this_tw = tw_api.Tiddlywiki(options.tiddlywikihost);
     const this_icon = Icon(options);
@@ -244,12 +244,13 @@ async function Banner(options) {
             setToggleIcon("images/Save.svg", "Save to TiddlyWiki");
             // If no tiddler found, create default links
             //this_icon.lensItem(doi);
+
+            this_icon.publisherByDOI(doi);
+            this_icon.scholarSearchDOI(doi);
+            //this_icon.scopusItem(doi);
             this_icon.saveTwItem(doi, undefined, this_tw, async function () {
                 await rebuildPublisher(doi, true);
             });
-            this_icon.scholarSearchDOI(doi);
-            //this_icon.scopusItem(doi);
-            this_icon.publisherByDOI(doi);
         }
 
         await iconZotero(doi, renderToken);
