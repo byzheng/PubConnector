@@ -225,21 +225,25 @@ async function Banner(options) {
             : "Toggle PubConnector banner");
         const action = isCollapsed() ? "Expand PubConnector banner" : "Collapse PubConnector banner";
         this_toggle.title = action + (highlighted ? " (highlighted TiddlyWiki tag)" : "");
-
+        await iconZotero(doi, renderToken);
+        if (renderToken !== publisherRenderToken) {
+            return;
+        }
         if (this_tiddler) {
             setToggleIcon("images/Tiddlywiki.svg", "PubConnector");
-            const link = this_icon.openTwItem(this_tiddler.title);
-            if (highlighted) {
-                link.classList.add("tw-highlight");
-                link.title = "Highlighted TiddlyWiki tag";
-            }
+            //this_icon.scopusItem(doi, this_tiddler["scopus-eid"]);
+            //this_icon.lensItem(doi, this_tiddler["lens"]);
+
             this_icon.addDefaultTags(this_tiddler.title, undefined, this_tw, async function () {
                 await rebuildPublisher(doi, true);
             });
             this_icon.copyTwCitation(this_tiddler.title);
             this_icon.scholarSearchDOI(doi);
-            //this_icon.scopusItem(doi, this_tiddler["scopus-eid"]);
-            //this_icon.lensItem(doi, this_tiddler["lens"]);
+            const link = this_icon.openTwItem(this_tiddler.title);
+            if (highlighted) {
+                link.classList.add("tw-highlight");
+                link.title = "Highlighted TiddlyWiki tag";
+            }
         } else {
             setToggleIcon("images/Save.svg", "Save to TiddlyWiki");
             // If no tiddler found, create default links
@@ -253,10 +257,7 @@ async function Banner(options) {
             });
         }
 
-        await iconZotero(doi, renderToken);
-        if (renderToken !== publisherRenderToken) {
-            return;
-        }
+
         setWidth();
         if (expand) {
             setCollapsed(false);
