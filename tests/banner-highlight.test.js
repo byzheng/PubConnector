@@ -41,17 +41,22 @@ class Element {
     addEventListener(name, callback) { this.events[name] = callback; }
     querySelector(selector) { return this.children.find(child => child.tagName === selector) || null; }
     contains(element) { return this === element || this.children.some(child => child.contains(element)); }
-    get offsetWidth() { return this.className === "tw-banner-grip" ? 20 : 0; }
+    get offsetWidth() {
+        if (this.className === "tw-banner-grip") return 20;
+        if (this.classList.contains("tw-banner-shell")) return parseFloat(this.style.width) || 44;
+        return 0;
+    }
     get offsetHeight() { return 0; }
     remove() { this.isConnected = false; }
 }
 
-async function setupPublisherBanner({ children = [], defaulttags = "Reading" } = {}) {
+async function setupPublisherBanner({ children = [], defaulttags = "Reading", deferAnimationFrames = false } = {}) {
     let tagToggles = 0;
     const messages = [];
     let time = 0;
     let nextTimer = 1;
     const timers = new Map();
+    const animationFrames = [];
     const setTimer = (callback, delay) => {
         const id = nextTimer++;
         timers.set(id, { callback, at: time + delay });
@@ -76,7 +81,10 @@ async function setupPublisherBanner({ children = [], defaulttags = "Reading" } =
         window: {
             location: { href: "https://example.com/article" },
             setTimeout: setTimer,
-            requestAnimationFrame: callback => callback(),
+            requestAnimationFrame: callback => {
+                if (deferAnimationFrames) animationFrames.push(callback);
+                else callback();
+            },
             getComputedStyle: () => ({ paddingLeft: "0", paddingRight: "0", borderLeftWidth: "0", borderRightWidth: "0", columnGap: "5.6px" })
         },
         chrome: { runtime: { getURL: value => value, sendMessage: message => { messages.push(message); } } },
@@ -102,6 +110,9 @@ async function setupPublisherBanner({ children = [], defaulttags = "Reading" } =
     const content = () => banner.container().shadowRoot.children[1].children[2];
     return {
         banner, content, messages, tagToggles: () => tagToggles,
+        flushAnimationFrames: () => {
+            for (const callback of animationFrames.splice(0)) callback();
+        },
         advanceTime: ms => {
             time += ms;
             for (const [id, timer] of timers) {
@@ -113,6 +124,16 @@ async function setupPublisherBanner({ children = [], defaulttags = "Reading" } =
         }
     };
 }
+
+test("expansion starts at the collapsed width before measuring the full banner", async () => {
+    const env = await setupPublisherBanner({ deferAnimationFrames: true });
+    const panel = env.banner.container().shadowRoot.children[1];
+    env.content().scrollWidth = 160;
+    panel.children[1].events.click({ preventDefault() {}, stopPropagation() {}, detail: 1 });
+    assert.equal(panel.style.width, "44px");
+    env.flushAnimationFrames();
+    assert.equal(panel.style.width, "188px");
+});
 
 test("hover expands the banner after 150 ms and cancels when the pointer leaves", async () => {
     const env = await setupPublisherBanner();

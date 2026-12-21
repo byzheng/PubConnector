@@ -87,6 +87,7 @@ When saving a publication, the progress card shows the current Zotero, BibTeX, T
 
 **PubConnector** renders a banner at the top right corner of webpages depending on domains. The icons depend on whether TiddlyWiki and Zotero Servers are available.
 Hover over the collapsed banner for 150 ms or activate it to expand it, then drag the dotted grip on the left to move it.
+Expansion animates over 180 ms unless reduced motion is enabled.
 Small actions appear after hovering over their main icon for 150 ms, or immediately on keyboard focus or touch devices.
 
 ### **Publisher website**

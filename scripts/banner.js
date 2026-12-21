@@ -183,6 +183,10 @@ async function Banner(options) {
         if (!this_panel || !this_toggle) {
             return;
         }
+        const wasCollapsed = isCollapsed();
+        if (!collapsed && wasCollapsed) {
+            this_panel.style.width = `${this_panel.offsetWidth}px`;
+        }
         this_panel.classList.toggle("tw-banner-collapsed", collapsed);
         this_toggle.setAttribute("aria-expanded", String(!collapsed));
         const action = collapsed ? "Expand PubConnector banner" : "Collapse PubConnector banner";
@@ -197,6 +201,10 @@ async function Banner(options) {
         }
         clearAttentionTimer();
         this_panel.classList.remove("tw-banner-attention");
+        if (wasCollapsed) {
+            // Establish the starting width before animating to the measured content width.
+            void this_panel.offsetWidth;
+        }
         window.requestAnimationFrame(function () {
             setWidth();
         });
