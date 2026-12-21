@@ -23,7 +23,6 @@ function Icon(options, container) {
     let this_container = container;
     const this_href = window.location.href;
     let notificationTimer;
-    let applyDefaultTags = true;
     function setContainer(container) {
         if (container) {
             this_container = container;
@@ -280,35 +279,31 @@ function Icon(options, container) {
         }
         const elements = createElementByURL("#", "images/Save.svg", saveContainer || container)
         elements[0].setAttribute("id", "pubconnector-save-publication");
-        elements[0].setAttribute("aria-label", "Save publication");
+        elements[0].setAttribute("aria-label", tags.length > 0 ? "Save without default tags" : "Save publication");
         elements[0].title = tags.length > 0
-            ? "Save publication (hover or focus for default tags option)"
+            ? "Save without default tags (hover or focus for save with default tags)"
             : "Save publication";
-        let tagCheckbox;
+        let tagButton;
         if (saveContainer) {
-            const label = document.createElement("label");
-            label.classList.add("tw-save-default-tags");
-            label.title = "Add default tags when saving";
-            tagCheckbox = document.createElement("input");
-            tagCheckbox.type = "checkbox";
-            tagCheckbox.checked = applyDefaultTags;
-            tagCheckbox.setAttribute("aria-label", "Add default tags when saving");
-            tagCheckbox.addEventListener("change", function () {
-                applyDefaultTags = tagCheckbox.checked;
-            });
-            label.appendChild(tagCheckbox);
-            saveContainer.appendChild(label);
+            tagButton = document.createElement("button");
+            tagButton.type = "button";
+            tagButton.classList.add("tw-save-default-tags");
+            tagButton.title = "Save with default tags";
+            tagButton.setAttribute("aria-label", "Save with default tags");
+            const tagIcon = document.createElement("img");
+            tagIcon.src = chrome.runtime.getURL("images/TagPlus.svg");
+            tagIcon.alt = "";
+            tagButton.appendChild(tagIcon);
+            saveContainer.appendChild(tagButton);
         }
         let isSaving = false;
-        elements[0].addEventListener("click", async function (event) {
-            event.preventDefault();
+        async function save(shouldApplyDefaultTags) {
             if (isSaving) {
                 return;
             }
             isSaving = true;
-            const shouldApplyDefaultTags = tagCheckbox && tagCheckbox.checked;
-            if (tagCheckbox) {
-                tagCheckbox.disabled = true;
+            if (tagButton) {
+                tagButton.disabled = true;
             }
             showSaveProgress("Starting save...");
             let savedTitle;
@@ -347,11 +342,20 @@ function Icon(options, container) {
                 showSaveProgress(savedTitle ? `Publication saved, but refresh failed: ${message}.${tagMessage}` : `Save failed: ${message}`, "error");
             } finally {
                 isSaving = false;
-                if (tagCheckbox) {
-                    tagCheckbox.disabled = false;
+                if (tagButton) {
+                    tagButton.disabled = false;
                 }
             }
+        }
+        elements[0].addEventListener("click", function (event) {
+            event.preventDefault();
+            return save(false);
         });
+        if (tagButton) {
+            tagButton.addEventListener("click", function () {
+                return save(true);
+            });
+        }
     }
 
      // Helper function to create a icon to zotero item

@@ -149,45 +149,14 @@
   outline-offset: 2px;
 }
 
-.tw-save-control {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.tw-save-default-tags {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  display: inline-flex;
-  padding: 2px;
-  border: 1px solid #557d9b;
-  border-radius: 4px;
-  background: #fff;
-  opacity: 0;
-  pointer-events: none;
-  cursor: pointer;
-}
-
-.tw-save-control:hover .tw-save-default-tags,
-.tw-save-control:focus-within .tw-save-default-tags {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.tw-save-default-tags input {
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  cursor: pointer;
-}
-
+.tw-save-control,
 .tw-copy-control {
   position: relative;
   display: inline-flex;
   align-items: center;
 }
 
+.tw-save-default-tags,
 .tw-copy-title {
   position: absolute;
   right: 0;
@@ -203,6 +172,7 @@
   cursor: pointer;
 }
 
+.tw-save-default-tags img,
 .tw-copy-title img {
   display: block;
   width: 100%;
@@ -220,19 +190,29 @@
   font: bold 10px/1 system-ui, sans-serif;
 }
 
+.tw-save-control:hover .tw-save-default-tags,
+.tw-save-control:focus-within .tw-save-default-tags,
 .tw-copy-control:hover .tw-copy-title,
 .tw-copy-control:focus-within .tw-copy-title {
   opacity: 1;
   pointer-events: auto;
 }
 
+.tw-save-default-tags:focus-visible,
+.tw-save-control .tw-icon:focus-visible,
 .tw-copy-title:focus-visible,
 .tw-copy-control .tw-icon:focus-visible {
   outline: 2px solid #557d9b;
   outline-offset: 2px;
 }
 
+.tw-save-control .tw-save-default-tags:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
 @media (hover: none) {
+  .tw-save-default-tags,
   .tw-copy-title {
     opacity: 1;
     pointer-events: auto;
