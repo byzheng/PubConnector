@@ -83,7 +83,7 @@ When saving a publication, the progress card shows the current Zotero, BibTeX, T
 ## Connect to scholar websites
 
 **PubConnector** renders a banner at the top right corner of webpages depending on domains. The icons depend on whether TiddlyWiki and Zotero Servers are available.
-Hover over the collapsed banner to expand it, then drag the dotted grip on the left to move it.
+Hover over or activate the collapsed banner to expand it, then drag the dotted grip on the left to move it.
 
 ### **Publisher website**
 
@@ -94,6 +94,7 @@ host. The route must return a successful response with a `selectors` array; if i
 the publisher banner cannot detect the DOI.
 
 * A link back to TiddlyWiki and open tiddler with tag `bibtex-entry` by matching **DOI** in field `bibtex-doi`
+* A copy icon for the `<<ref2 title>>` reference macro. Hover over or focus it to reveal the smaller copy icon marked **T**, which copies only the TiddlyWiki title. On touch devices, the smaller icon is always visible.
 * A link to [Google Scholar](https://scholar.google.com) by searching **DOI**
 * A link to [Scopus](https://scopus.com) by
   * opening **eid** if `scopus-eid` is available in TiddlyWiki

@@ -32,13 +32,22 @@ function setup(defaulttags) {
     let nextTimer = 1;
     const timers = new Map();
     const body = new Element("body");
+    const copied = [];
+    let hasFocus = true;
+    let failCopy = false;
     const context = {
         window: { location: { href: "https://example.com/article", protocol: "https:" } },
         document: {
             body,
             createElement: tag => new Element(tag),
-            getElementById: id => body.children.find(child => child.id === id)
+            getElementById: id => body.children.find(child => child.id === id),
+            hasFocus: () => hasFocus
         },
+        navigator: { clipboard: { writeText: text => {
+            if (failCopy) return Promise.reject(new Error("Clipboard denied"));
+            copied.push(text);
+            return Promise.resolve();
+        } } },
         chrome: { runtime: {
             getURL: value => value,
             sendMessage: (request, callback) => {
@@ -64,7 +73,7 @@ function setup(defaulttags) {
             return id;
         },
         clearTimeout: id => timers.delete(id),
-        console: { error: () => {} },
+        console: { error: () => {}, warn: () => {} },
         importBibtexToTiddlyWikiByDOI: async () => "Publication"
     };
     vm.createContext(context);
@@ -83,6 +92,9 @@ function setup(defaulttags) {
         tiddler: () => tiddler,
         requests: () => requests,
         notification: () => body.children.find(child => child.id === "tw-notification"),
+        copied,
+        setHasFocus: value => { hasFocus = value; },
+        setFailCopy: value => { failCopy = value; },
         progress: () => body.children.find(child => child.id === "tw-save-progress"),
         advanceTime: ms => {
             time += ms;
@@ -99,6 +111,41 @@ function setup(defaulttags) {
         releasePut: () => releasePut()
     };
 }
+
+test("copy control copies the reference macro or the title independently", async () => {
+    const env = setup("");
+    env.icon.copyTwCitation("liao_early_2004");
+    const control = env.container.children[0];
+    const [macro, title] = control.children;
+    assert.equal(macro.attributes["aria-label"], "Copy reference macro");
+    assert.equal(title.attributes["aria-label"], "Copy TiddlyWiki title");
+    macro.events.click({ preventDefault() {} });
+    await Promise.resolve();
+    assert.equal(env.notification().textContent, "Copied: <<ref2 liao_early_2004>>");
+    title.events.click();
+    await Promise.resolve();
+    assert.deepEqual(env.copied, ["<<ref2 liao_early_2004>>", "liao_early_2004"]);
+    assert.equal(env.notification().textContent, "Copied: liao_early_2004");
+
+    env.icon.copyTwCitation("");
+    assert.equal(env.container.children.length, 1);
+});
+
+test("copy control reports clipboard failures", async () => {
+    const env = setup("");
+    env.icon.copyTwCitation("Publication");
+    const [macro, title] = env.container.children[0].children;
+    env.setHasFocus(false);
+    macro.events.click({ preventDefault() {} });
+    assert.match(env.notification().textContent, /not focused/);
+    assert.equal(env.copied.length, 0);
+
+    env.setHasFocus(true);
+    env.setFailCopy(true);
+    title.events.click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(env.notification().textContent, "Failed to copy text.");
+});
 
 test("default-tags button adds missing tags, removes all when present, and prevents duplicate writes", async () => {
     const env = setup("[[Tag 1]] Tag2 [[Tag 1]]");

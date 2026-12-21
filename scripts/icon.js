@@ -121,23 +121,47 @@ function Icon(options, container) {
 
     function copyTwCitation(title, container) {
         if (!title) {
-
             return;
         }
-        const elements = createElementByURL("#", "images/Copy.svg", container)
-        elements[0].addEventListener("click", function (event) {
-            event.preventDefault();
-            const textToCopy = "<<ref2 " + title + ">>"
+        const copyContainer = document.createElement("span");
+        copyContainer.classList.add("tw-copy-control");
+        if (container || this_container) {
+            (container || this_container).appendChild(copyContainer);
+        }
+        const elements = createElementByURL("#", "images/Copy.svg", copyContainer);
+        elements[0].setAttribute("aria-label", "Copy reference macro");
+        elements[0].title = "Copy reference macro (hover or focus for copy title)";
+
+        const titleButton = document.createElement("button");
+        titleButton.type = "button";
+        titleButton.classList.add("tw-copy-title");
+        titleButton.setAttribute("aria-label", "Copy TiddlyWiki title");
+        titleButton.title = "Copy TiddlyWiki title";
+        const titleIcon = document.createElement("img");
+        titleIcon.src = chrome.runtime.getURL("images/Copy.svg");
+        titleIcon.alt = "";
+        titleButton.appendChild(titleIcon);
+        copyContainer.appendChild(titleButton);
+
+        function copyText(textToCopy) {
             if (!document.hasFocus()) {
                 console.warn("Document is not focused. Clipboard copy may fail.");
+                showNotification("Copy failed: document is not focused.", 4000);
                 return;
             }
             navigator.clipboard.writeText(textToCopy).then(() => {
-
                 showNotification(`Copied: ${textToCopy}`, 1500);
             }).catch(err => {
                 console.error("Failed to copy text: ", err);
+                showNotification("Failed to copy text.", 4000);
             });
+        }
+        elements[0].addEventListener("click", function (event) {
+            event.preventDefault();
+            copyText("<<ref2 " + title + ">>");
+        });
+        titleButton.addEventListener("click", function () {
+            copyText(title);
         });
     }
     // Helper function to create an icon link to tiddlywiki by title

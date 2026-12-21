@@ -104,10 +104,19 @@ test("publisher banner highlights matching tags, including after saving, and cle
 
     await banner.publisher("10.1234/example");
     assert.equal(filterCalls, 0);
-    tiddler = { title: "Publication", tags: "Other [[Climate Change]]" };
-    await onSaved();
     const panel = banner.container().shadowRoot.children[1];
     const toggle = panel.children[1];
+    assert.equal(panel.classList.contains("tw-banner-collapsed"), true);
+    let focused = false;
+    iconContainer.querySelector = () => ({ focus: () => { focused = true; } });
+    toggle.events.click({ preventDefault() {}, stopPropagation() {}, detail: 0 });
+    assert.equal(focused, true);
+    assert.equal(panel.classList.contains("tw-banner-collapsed"), false);
+    panel.classList.add("tw-banner-collapsed");
+    toggle.events.click({ preventDefault() {}, stopPropagation() {}, detail: 1 });
+    assert.equal(panel.classList.contains("tw-banner-collapsed"), false);
+    tiddler = { title: "Publication", tags: "Other [[Climate Change]]" };
+    await onSaved();
     assert.equal(filterCalls, 1);
     assert.equal(toggle.classList.contains("tw-highlight"), true);
     assert.match(toggle.attributes["aria-label"], /highlighted/);

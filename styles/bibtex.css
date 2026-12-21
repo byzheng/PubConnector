@@ -182,6 +182,63 @@
   cursor: pointer;
 }
 
+.tw-copy-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tw-copy-title {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 26px;
+  height: 26px;
+  padding: 3px;
+  border: 1px solid #557d9b;
+  border-radius: 4px;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+}
+
+.tw-copy-title img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tw-copy-title::after {
+  content: "T";
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  padding: 0 1px;
+  color: #233d50;
+  background: #fff;
+  font: bold 10px/1 system-ui, sans-serif;
+}
+
+.tw-copy-control:hover .tw-copy-title,
+.tw-copy-control:focus-within .tw-copy-title {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.tw-copy-title:focus-visible,
+.tw-copy-control .tw-icon:focus-visible {
+  outline: 2px solid #557d9b;
+  outline-offset: 2px;
+}
+
+@media (hover: none) {
+  .tw-copy-title {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
 .tw-icon.tw-highlight {
   background: rgba(112, 150, 179, 0.2);
   border-radius: 4px;

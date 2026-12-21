@@ -71,6 +71,15 @@ async function Banner(options) {
         this_toggle.addEventListener("click", function (event) {
             event.preventDefault();
             event.stopPropagation();
+            if (isCollapsed()) {
+                setCollapsed(false);
+                if (event.detail === 0) {
+                    const firstControl = this_content.querySelector("a, button, input");
+                    if (firstControl) {
+                        firstControl.focus();
+                    }
+                }
+            }
         });
 
         this_shadow.addEventListener("mousedown", function (event) {
@@ -86,7 +95,13 @@ async function Banner(options) {
             }
         });
         this_panel.addEventListener("mouseleave", function () {
-            if (!isCollapsed()) {
+            if (!isCollapsed() && !this_panel.contains(this_shadow.activeElement)) {
+                scheduleAutoCollapse(200);
+            }
+        });
+        this_panel.addEventListener("focusin", clearAutoCollapse);
+        this_panel.addEventListener("focusout", function (event) {
+            if (event.target !== this_toggle && !this_panel.contains(event.relatedTarget) && !this_panel.matches(":hover")) {
                 scheduleAutoCollapse(200);
             }
         });
