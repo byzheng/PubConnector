@@ -69,7 +69,7 @@ In the extension options, **Default Tags** accepts a TiddlyWiki list such as `[[
 It is empty by default. When set, a toggle-tags button appears for existing publications on
 publisher and Google Scholar pages. The button adds missing default tags, or removes all default
 tags when they are already present. Other tags are preserved. On publisher pages, hover over or
-focus the TiddlyWiki icon to reveal this small button.
+focus the TiddlyWiki icon to reveal a floating button at its bottom-right corner.
 On touch devices, the small button is always visible.
 
 On a publisher page, the main Save button saves without default tags. Hover over or focus it to
@@ -150,6 +150,9 @@ In author profile page with **user** in url,
 
 In all pages with item lists, e.g. author profile, search and citation, any items with matching **cid** or **cites** in field `scholar-cid` 
 or `scholar-cites`, respetively will be highlighed with an icon link back to Tiddlywiki. 
+
+When **Default Tags** are configured, hover over or focus the TiddlyWiki icon to reveal the
+default-tag toggle in its corner.
 
 To distinguish search results whose tiddlers have specific tags, enter a TiddlyWiki filter in
 **Highlight Tags**, for example `[[APSIM]taggingtree[]tag[Domain]]`. The filter returns tag

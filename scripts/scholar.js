@@ -106,8 +106,8 @@ async function Scholar(options) {
             if (!target) {
                 continue;
             }
-            target.appendChild(span);
-            icon.addDefaultTags(tiddler.title, target, tw, updatedTags => {
+            const control = createItemControl(target, span);
+            const tagButton = icon.addDefaultTags(tiddler.title, control, tw, updatedTags => {
                 if (updatedTags.some(tag => highlightTags.has(tag))) {
                     span.classList.add("tw-highlight");
                     span.title = "Highlighted TiddlyWiki tag";
@@ -116,6 +116,10 @@ async function Scholar(options) {
                     span.title = "";
                 }
             }, "tw-svg-small");
+            if (tagButton) {
+                tagButton.classList.add("tw-secondary-action");
+                control.classList.add("tw-scholar-has-default-tags");
+            }
             // Update authors for this item
             const authorLinks = items[i].querySelectorAll('a');
             authorLinks.forEach(async link => {
@@ -182,10 +186,22 @@ async function Scholar(options) {
                 const mergedTags = Array.from(new Set([...oldTags, tiddlerColleague.title]));
                 await tw.putTiddler(tiddler.title, tags = mergedTags, fields = []);
             }
-            target.appendChild(span);
-            icon.addDefaultTags(tiddler.title, target, tw, undefined, "tw-svg-small");
+            const control = createItemControl(target, span);
+            const tagButton = icon.addDefaultTags(tiddler.title, control, tw, undefined, "tw-svg-small");
+            if (tagButton) {
+                tagButton.classList.add("tw-secondary-action");
+                control.classList.add("tw-scholar-has-default-tags");
+            }
             setItemStyle(items[i]);
         }
+    }
+
+    function createItemControl(target, link) {
+        const control = document.createElement("span");
+        control.classList.add("tw-secondary-control", "tw-scholar-control");
+        control.appendChild(link);
+        target.appendChild(control);
+        return control;
     }
 
     function extractSites(item) {

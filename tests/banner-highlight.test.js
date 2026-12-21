@@ -187,6 +187,8 @@ test("publisher groups the first available PDF and tag toggle under their primar
     assert.equal(tiddlywiki.children.length, 2);
     assert.equal(tiddlywiki.children[1].attributes["aria-label"], "Toggle default tags");
     assert.equal(tiddlywiki.children[1].classList.contains("tw-secondary-action"), true);
+    assert.equal(tiddlywiki.classList.contains("tw-banner-tag-control"), true);
+    assert.equal(env.banner.container().shadowRoot.children[1].classList.contains("tw-banner-has-default-tags"), true);
 
     tiddlywiki.children[0].events.click({ preventDefault() {} });
     assert.equal(env.messages[0].method, "open_tiddler");
@@ -201,6 +203,8 @@ test("publisher omits secondary actions when no PDF or default tags are availabl
     const [zotero, , , tiddlywiki] = env.content().children;
     assert.equal(zotero.children.length, 1);
     assert.equal(tiddlywiki.children.length, 1);
+    assert.equal(tiddlywiki.classList.contains("tw-banner-tag-control"), false);
+    assert.equal(env.banner.container().shadowRoot.children[1].classList.contains("tw-banner-has-default-tags"), false);
 });
 
 test("publisher banner highlights matching tags, including after saving, and clears stale highlights", async () => {
@@ -290,6 +294,11 @@ test("publisher banner highlights matching tags, including after saving, and cle
     assert.equal(toggle.classList.contains("tw-highlight"), false);
     assert.doesNotMatch(toggle.attributes["aria-label"], /highlighted/);
     assert.equal(iconContainer.children[0].children[0].classList.contains("tw-highlight"), false);
+    assert.equal(panel.classList.contains("tw-banner-has-default-tags"), true);
+
+    tiddler = undefined;
+    await banner.publisher("10.1234/example");
+    assert.equal(panel.classList.contains("tw-banner-has-default-tags"), false);
 });
 
 test("publisher banner is not displayed empty while the initial item lookup is pending", async () => {

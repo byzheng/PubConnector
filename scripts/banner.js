@@ -215,6 +215,7 @@ async function Banner(options) {
             return;
         }
         this_content.replaceChildren();
+        this_panel.classList.remove("tw-banner-has-default-tags");
     }
 
     function setToggleIcon(iconPath, altText) {
@@ -288,6 +289,8 @@ async function Banner(options) {
             });
             if (tagButton) {
                 tagButton.classList.add("tw-secondary-action");
+                twControl.classList.add("tw-banner-tag-control");
+                this_panel.classList.add("tw-banner-has-default-tags");
                 link.title = "Open TiddlyWiki item (hover or focus to toggle default tags)";
             } else {
                 link.title = "Open TiddlyWiki item";

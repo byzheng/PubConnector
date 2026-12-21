@@ -7,12 +7,22 @@ const vm = require("node:vm");
 const root = path.join(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
 
+function element() {
+    const classes = new Set();
+    return {
+        children: [],
+        classes,
+        classList: { add: (...names) => names.forEach(name => classes.add(name)) },
+        appendChild(child) { this.children.push(child); }
+    };
+}
+
 test("Scholar highlights icons using the titles returned by the configured filter", async () => {
     const apiSource = read("scripts/api/tiddlywiki-api.js");
     const api = await import(`data:text/javascript;base64,${Buffer.from(apiSource).toString("base64")}`);
     const parseStringArray = api.Tiddlywiki().parseStringArray;
 
-    async function run(filter, resultTitles, itemTags, clickTags, clickIndex = 0) {
+    async function run(filter, resultTitles, itemTags, clickTags, clickIndex = 0, hasDefaultTags = true) {
         const icons = [];
         const actions = [];
         const items = itemTags.map((tags, index) => {
@@ -22,10 +32,11 @@ test("Scholar highlights icons using the titles returned by the configured filte
                 remove: name => icon.classes.delete(name)
             };
             icons.push(icon);
+            const target = element();
             return {
                 dataset: { cid: String(index) },
                 querySelector: selector => selector === "div.gs_fl, h3.gs_ora_tt"
-                    ? { appendChild: child => assert.equal(child, icon) } : null,
+                    ? target : null,
                 querySelectorAll: () => []
             };
         });
@@ -44,13 +55,16 @@ test("Scholar highlights icons using the titles returned by the configured filte
         const context = {
             window: { location: { href: "https://scholar.google.com/scholar?q=test" } },
             URL,
-            document: { querySelectorAll: () => items },
+            document: { querySelectorAll: () => items, createElement: element },
             dynamicLoadScript: async script => script.includes("tiddlywiki-api") ? { Tiddlywiki: () => tw } : {},
             Hidden: () => ({ has: () => false, create: () => {} }),
             Icon: () => ({
                 openTwItem: () => icons.shift(),
                 addDefaultTags: (title, target, api, callback, size) => {
-                    actions.push({ title, target, api, callback, size });
+                    const button = hasDefaultTags ? element() : undefined;
+                    if (button) target.appendChild(button);
+                    actions.push({ title, target, api, callback, size, button });
+                    return button;
                 }
             }),
             setItemStyle: () => {}
@@ -89,6 +103,15 @@ test("Scholar highlights icons using the titles returned by the configured filte
     const tagged = await run(filter, ["Reading"], [["Other"]], ["Reading"]);
     assert.equal(tagged.actions[0].title, "Publication");
     assert.equal(tagged.actions[0].size, "tw-svg-small");
+    assert.equal(tagged.actions[0].target.classes.has("tw-secondary-control"), true);
+    assert.equal(tagged.actions[0].target.classes.has("tw-scholar-control"), true);
+    assert.equal(tagged.actions[0].target.classes.has("tw-scholar-has-default-tags"), true);
+    assert.equal(tagged.actions[0].target.children[1], tagged.actions[0].button);
+    assert.equal(tagged.actions[0].button.classes.has("tw-secondary-action"), true);
+    const withoutTags = await run(filter, [], [["Other"]], undefined, 0, false);
+    assert.equal(withoutTags.actions[0].target.children.length, 1);
+    assert.equal(withoutTags.actions[0].target.classes.has("tw-scholar-has-default-tags"), false);
+    assert.equal(withoutTags.actions[0].button, undefined);
     assert.equal(tagged.icons[0].highlighted, true);
     const removed = await run(filter, ["Reading"], [["Reading"], ["Reading"]], ["Other"]);
     assert.deepEqual(removed.icons.map(icon => icon.highlighted), [false, true]);
@@ -101,7 +124,7 @@ test("Scholar author publication rows receive the default-tags action", async ()
     let action;
     let actionCreated;
     const actionReady = new Promise(resolve => { actionCreated = resolve; });
-    const target = { textContent: "2025", appendChild: () => {} };
+    const target = { ...element(), textContent: "2025" };
     const title = { textContent: "Publication", nextElementSibling: null, getAttribute: () => "/citation" };
     const item = {
         querySelector: selector => ({
@@ -119,7 +142,8 @@ test("Scholar author publication rows receive the default-tags action", async ()
         URL,
         document: {
             querySelector: () => null,
-            querySelectorAll: selector => selector === "tr.gsc_a_tr" ? [item] : []
+            querySelectorAll: selector => selector === "tr.gsc_a_tr" ? [item] : [],
+            createElement: element
         },
         MutationObserver: class { observe() {} },
         dynamicLoadScript: async script => script.includes("tiddlywiki-api") ? { Tiddlywiki: () => tw } : {},
@@ -128,8 +152,11 @@ test("Scholar author publication rows receive the default-tags action", async ()
         Icon: () => ({
             openTwItem: () => ({}),
             addDefaultTags: (title, container, api, callback, size) => {
-                action = { title, container, api, size };
+                const button = element();
+                container.appendChild(button);
+                action = { title, container, api, size, button };
                 actionCreated();
+                return button;
             }
         }),
         setItemStyle: () => {},
@@ -141,7 +168,12 @@ test("Scholar author publication rows receive the default-tags action", async ()
     await scholar.execute();
     await actionReady;
     assert.equal(action.title, "Publication");
-    assert.equal(action.container, target);
+    assert.equal(target.children[0], action.container);
+    assert.equal(action.container.classes.has("tw-secondary-control"), true);
+    assert.equal(action.container.classes.has("tw-scholar-control"), true);
+    assert.equal(action.container.classes.has("tw-scholar-has-default-tags"), true);
+    assert.equal(action.container.children[1], action.button);
+    assert.equal(action.button.classes.has("tw-secondary-action"), true);
     assert.equal(action.api, tw);
     assert.equal(action.size, "tw-svg-small");
 });
