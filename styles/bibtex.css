@@ -21,7 +21,7 @@
   font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-.tw-banner-shell.tw-banner-has-default-tags:not(.tw-banner-collapsed) {
+.tw-banner-shell.tw-banner-has-floating-actions:not(.tw-banner-collapsed) {
   overflow: visible;
   transition-delay: 0s, 0s, 0s, 0.28s;
 }
@@ -191,7 +191,8 @@
   cursor: pointer;
 }
 
-.tw-banner-tag-control .tw-secondary-action {
+.tw-banner-content .tw-copy-title,
+.tw-banner-content .tw-secondary-control .tw-secondary-action {
   bottom: -16px;
   width: 36px;
   height: 36px;

@@ -89,6 +89,7 @@ When saving a publication, the progress card shows the current Zotero, BibTeX, T
 Hover over the collapsed banner for 150 ms or activate it to expand it, then drag the dotted grip on the left to move it.
 Expansion animates over 180 ms unless reduced motion is enabled.
 Small actions appear after hovering over their main icon for 150 ms, or immediately on keyboard focus or touch devices.
+The tag, copy-title, and Zotero PDF actions float below their main icons without resizing the banner.
 
 ### **Publisher website**
 
