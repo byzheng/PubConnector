@@ -174,6 +174,7 @@
   border: 1px solid #557d9b;
   border-radius: 4px;
   background: #fff;
+  visibility: hidden;
   opacity: 0;
   pointer-events: none;
   cursor: pointer;
@@ -199,13 +200,21 @@
 }
 
 .tw-save-control:hover .tw-save-default-tags,
-.tw-save-control:focus-within .tw-save-default-tags,
 .tw-copy-control:hover .tw-copy-title,
-.tw-copy-control:focus-within .tw-copy-title,
-.tw-secondary-control:hover .tw-secondary-action,
-.tw-secondary-control:focus-within .tw-secondary-action {
+.tw-secondary-control:hover .tw-secondary-action {
+  visibility: visible;
   opacity: 1;
   pointer-events: auto;
+  transition: visibility 0s 150ms, opacity 0s 150ms;
+}
+
+.tw-save-control:focus-within .tw-save-default-tags,
+.tw-copy-control:focus-within .tw-copy-title,
+.tw-secondary-control:focus-within .tw-secondary-action {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transition: none;
 }
 
 .tw-save-default-tags:focus-visible,
@@ -227,8 +236,10 @@
   .tw-save-default-tags,
   .tw-copy-title,
   .tw-secondary-control .tw-secondary-action {
+    visibility: visible;
     opacity: 1;
     pointer-events: auto;
+    transition: none;
   }
 }
 

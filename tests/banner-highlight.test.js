@@ -40,6 +40,7 @@ class Element {
     setAttribute(name, value) { this.attributes[name] = value; }
     addEventListener(name, callback) { this.events[name] = callback; }
     querySelector(selector) { return this.children.find(child => child.tagName === selector) || null; }
+    contains(element) { return this === element || this.children.some(child => child.contains(element)); }
     get offsetWidth() { return this.className === "tw-banner-grip" ? 20 : 0; }
     get offsetHeight() { return 0; }
     remove() { this.isConnected = false; }
@@ -48,6 +49,15 @@ class Element {
 async function setupPublisherBanner({ children = [], defaulttags = "Reading" } = {}) {
     let tagToggles = 0;
     const messages = [];
+    let time = 0;
+    let nextTimer = 1;
+    const timers = new Map();
+    const setTimer = (callback, delay) => {
+        const id = nextTimer++;
+        timers.set(id, { callback, at: time + delay });
+        return id;
+    };
+    const clearTimer = id => timers.delete(id);
     const document = {
         body: new Element("body"),
         createElement: tag => new Element(tag),
@@ -65,7 +75,7 @@ async function setupPublisherBanner({ children = [], defaulttags = "Reading" } =
         document,
         window: {
             location: { href: "https://example.com/article" },
-            setTimeout: () => 1,
+            setTimeout: setTimer,
             requestAnimationFrame: callback => callback(),
             getComputedStyle: () => ({ paddingLeft: "0", paddingRight: "0", borderLeftWidth: "0", borderRightWidth: "0", columnGap: "5.6px" })
         },
@@ -79,8 +89,8 @@ async function setupPublisherBanner({ children = [], defaulttags = "Reading" } =
         }),
         getHighlightTags: async () => new Set(),
         dragElement: () => {},
-        setTimeout: () => 1,
-        clearTimeout: () => {},
+        setTimeout: setTimer,
+        clearTimeout: clearTimer,
         URL,
         console
     };
@@ -90,8 +100,56 @@ async function setupPublisherBanner({ children = [], defaulttags = "Reading" } =
     const banner = await context.Banner({ tiddlywikihost: "http://localhost:8080", defaulttags });
     await banner.publisher("10.1234/example");
     const content = () => banner.container().shadowRoot.children[1].children[2];
-    return { content, messages, tagToggles: () => tagToggles };
+    return {
+        banner, content, messages, tagToggles: () => tagToggles,
+        advanceTime: ms => {
+            time += ms;
+            for (const [id, timer] of timers) {
+                if (timer.at <= time) {
+                    timers.delete(id);
+                    timer.callback();
+                }
+            }
+        }
+    };
 }
+
+test("hover expands the banner after 150 ms and cancels when the pointer leaves", async () => {
+    const env = await setupPublisherBanner();
+    const panel = env.banner.container().shadowRoot.children[1];
+    panel.events.mouseenter();
+    env.advanceTime(100);
+    panel.events.mouseleave();
+    env.advanceTime(100);
+    assert.equal(panel.classList.contains("tw-banner-collapsed"), true);
+
+    panel.events.mouseenter();
+    env.advanceTime(149);
+    assert.equal(panel.classList.contains("tw-banner-collapsed"), true);
+    env.advanceTime(1);
+    assert.equal(panel.classList.contains("tw-banner-collapsed"), false);
+    panel.events.mouseleave();
+    env.advanceTime(200);
+    assert.equal(panel.classList.contains("tw-banner-collapsed"), true);
+});
+
+test("activation expands immediately and pending hover is cancelled on activation or removal", async () => {
+    const env = await setupPublisherBanner();
+    const panel = env.banner.container().shadowRoot.children[1];
+    const toggle = panel.children[1];
+    panel.events.mouseenter();
+    env.advanceTime(50);
+    toggle.events.click({ preventDefault() {}, stopPropagation() {}, detail: 1 });
+    assert.equal(panel.classList.contains("tw-banner-collapsed"), false);
+    panel.events.mouseleave();
+    env.advanceTime(200);
+    assert.equal(panel.classList.contains("tw-banner-collapsed"), true);
+
+    panel.events.mouseenter();
+    env.banner.remove();
+    env.advanceTime(150);
+    assert.equal(panel.classList.contains("tw-banner-collapsed"), true);
+});
 
 test("publisher groups the first available PDF and tag toggle under their primary icons", async () => {
     const pdf = key => ({ data: { key, contentType: "application/pdf" } });
@@ -217,6 +275,7 @@ test("publisher banner is not displayed empty while the initial item lookup is p
     let finishTiddlerLookup;
     let finishZoteroLookup;
     let markZoteroStarted;
+    let expandOnHover;
     const zoteroStarted = new Promise(resolve => { markZoteroStarted = resolve; });
     const tiddlerLookup = new Promise(resolve => { finishTiddlerLookup = resolve; });
     const zoteroLookup = new Promise(resolve => { finishZoteroLookup = resolve; });
@@ -239,7 +298,7 @@ test("publisher banner is not displayed empty while the initial item lookup is p
         document,
         window: {
             location: { href: "https://example.com/article" },
-            setTimeout: () => 1,
+            setTimeout: (callback, delay) => { if (delay === 150) expandOnHover = callback; return 1; },
             requestAnimationFrame: callback => callback(),
             getComputedStyle: () => ({ paddingLeft: "0", paddingRight: "0", borderLeftWidth: "0", borderRightWidth: "0", columnGap: "5.6px" }),
             innerWidth: 1000,
@@ -272,6 +331,8 @@ test("publisher banner is not displayed empty while the initial item lookup is p
     assert.equal(grip.title, "Drag to move banner");
     assert.equal(iconContainer.children.length, 3);
     panel.events.mouseenter();
+    assert.equal(panel.classList.contains("tw-banner-collapsed"), true);
+    expandOnHover();
     assert.equal(panel.classList.contains("tw-banner-collapsed"), false);
     assert.equal(panel.style.width, "178px");
     const container = banner.container();

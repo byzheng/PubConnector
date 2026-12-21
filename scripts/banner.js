@@ -4,13 +4,14 @@ async function Banner(options) {
     const this_options = options || {};
     const collapseDelayMs = this_options.bannerCollapseDelayMs || 3000;
     const collapsedAttentionMs = this_options.bannerAttentionMs || 5000;
+    const hoverExpandDelayMs = 150;
 
     const tw_api = await dynamicLoadScript('scripts/api/tiddlywiki-api.js');
     const this_tw = tw_api.Tiddlywiki(options.tiddlywikihost);
     const this_icon = Icon(options);
     const this_href = window.location.href;
     const bannerStyleText = await loadBannerStyles();
-    let this_container, this_shadow, this_panel, this_content, this_toggle, this_grip, this_tiddler, collapseTimer, attentionTimer, expandedWidth, resizeObserver, highlightTagsPromise, publisherRenderToken = 0;
+    let this_container, this_shadow, this_panel, this_content, this_toggle, this_grip, this_tiddler, collapseTimer, expandTimer, attentionTimer, expandedWidth, resizeObserver, highlightTagsPromise, publisherRenderToken = 0;
 
     async function loadBannerStyles() {
         const cssUrl = chrome.runtime.getURL("styles/bibtex.css");
@@ -91,10 +92,15 @@ async function Banner(options) {
         this_panel.addEventListener("mouseenter", function () {
             clearAutoCollapse();
             if (isCollapsed()) {
-                setCollapsed(false);
+                clearAutoExpand();
+                expandTimer = window.setTimeout(function () {
+                    expandTimer = undefined;
+                    setCollapsed(false);
+                }, hoverExpandDelayMs);
             }
         });
         this_panel.addEventListener("mouseleave", function () {
+            clearAutoExpand();
             if (!isCollapsed() && !this_panel.contains(this_shadow.activeElement)) {
                 scheduleAutoCollapse(200);
             }
@@ -137,6 +143,13 @@ async function Banner(options) {
         }
     }
 
+    function clearAutoExpand() {
+        if (expandTimer) {
+            clearTimeout(expandTimer);
+            expandTimer = undefined;
+        }
+    }
+
     function clearAttentionTimer() {
         if (attentionTimer) {
             clearTimeout(attentionTimer);
@@ -166,6 +179,7 @@ async function Banner(options) {
     }
 
     function setCollapsed(collapsed, suppressAttention = false) {
+        clearAutoExpand();
         if (!this_panel || !this_toggle) {
             return;
         }
@@ -333,6 +347,7 @@ async function Banner(options) {
     // remove
     function remove() {
         clearAutoCollapse();
+        clearAutoExpand();
         clearAttentionTimer();
         if (resizeObserver) {
             resizeObserver.disconnect();
