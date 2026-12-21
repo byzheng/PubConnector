@@ -364,7 +364,7 @@ function Icon(options, container) {
             return;
         }
         const url = "zotero://select/library/items/" + key;
-        createElementByURL(url, "images/ZoteroSquare.svg", container)
+        return createElementByURL(url, "images/ZoteroSquare.svg", container)[0];
     }
 
     // Helper function to create a icon to open zotero pdf
@@ -373,7 +373,7 @@ function Icon(options, container) {
             return; 
         }
         const url = "zotero://open-pdf/library/items/" + key;
-        createElementByURL(url, "images/FilePdfFilled.svg", container);
+        return createElementByURL(url, "images/FilePdfFilled.svg", container)[0];
     }
 
 

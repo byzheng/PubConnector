@@ -207,6 +207,13 @@ async function Banner(options) {
         toggleIcon.alt = altText;
     }
 
+    function createSecondaryControl() {
+        const control = document.createElement("span");
+        control.classList.add("tw-secondary-control");
+        this_content.appendChild(control);
+        return control;
+    }
+
     async function rebuildPublisher(doi, expand = false) {
         if (!doi) {
             console.error("Banner requires a DOI");
@@ -249,15 +256,23 @@ async function Banner(options) {
             //this_icon.scopusItem(doi, this_tiddler["scopus-eid"]);
             //this_icon.lensItem(doi, this_tiddler["lens"]);
 
-            this_icon.addDefaultTags(this_tiddler.title, undefined, this_tw, async function () {
-                await rebuildPublisher(doi, true);
-            });
             this_icon.copyTwCitation(this_tiddler.title);
             this_icon.scholarSearchDOI(doi);
-            const link = this_icon.openTwItem(this_tiddler.title);
+            const twControl = createSecondaryControl();
+            const link = this_icon.openTwItem(this_tiddler.title, twControl);
+            link.setAttribute("aria-label", "Open TiddlyWiki item");
+            const tagButton = this_icon.addDefaultTags(this_tiddler.title, twControl, this_tw, async function () {
+                await rebuildPublisher(doi, true);
+            });
+            if (tagButton) {
+                tagButton.classList.add("tw-secondary-action");
+                link.title = "Open TiddlyWiki item (hover or focus to toggle default tags)";
+            } else {
+                link.title = "Open TiddlyWiki item";
+            }
             if (highlighted) {
                 link.classList.add("tw-highlight");
-                link.title = "Highlighted TiddlyWiki tag";
+                link.title += " (highlighted TiddlyWiki tag)";
             }
         } else {
             setToggleIcon("images/Save.svg", "Save to TiddlyWiki");
@@ -364,10 +379,13 @@ async function Banner(options) {
         }
 
         var item_key = zotero.getItemKey(item);
-        if (renderToken !== publisherRenderToken || item_key === null) {
+        if (renderToken !== publisherRenderToken || !item_key) {
             return;
         }
-        this_icon.zeteroItem(item_key); // Add icon to zotero item
+        const zoteroControl = createSecondaryControl();
+        const zoteroLink = this_icon.zeteroItem(item_key, zoteroControl); // Add icon to zotero item
+        zoteroLink.setAttribute("aria-label", "Open Zotero item");
+        zoteroLink.title = "Open Zotero item";
 
         // Get children for pdfs
         const items_children = await zotero.children(item_key);
@@ -383,10 +401,18 @@ async function Banner(options) {
             // Check if the contentType is "application/pdf"
             if (item.data && item.data.contentType === "application/pdf") {
                 var pdf_key = zotero.getItemKey(item);
-                if (renderToken !== publisherRenderToken || pdf_key === null) {
+                if (renderToken !== publisherRenderToken) {
                     return;
                 }
-                this_icon.zeteroPDF(pdf_key);
+                if (!pdf_key) {
+                    continue;
+                }
+                const pdfLink = this_icon.zeteroPDF(pdf_key, zoteroControl);
+                pdfLink.classList.add("tw-secondary-action");
+                pdfLink.setAttribute("aria-label", "Open Zotero PDF");
+                pdfLink.title = "Open Zotero PDF";
+                zoteroLink.title = "Open Zotero item (hover or focus to open PDF)";
+                return;
             }
 
         }

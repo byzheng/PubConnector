@@ -68,7 +68,9 @@ After completing these prerequisites, **PubConnector** will be ready to link you
 In the extension options, **Default Tags** accepts a TiddlyWiki list such as `[[Tag 1]] Tag2`.
 It is empty by default. When set, a toggle-tags button appears for existing publications on
 publisher and Google Scholar pages. The button adds missing default tags, or removes all default
-tags when they are already present. Other tags are preserved.
+tags when they are already present. Other tags are preserved. On publisher pages, hover over or
+focus the TiddlyWiki icon to reveal this small button.
+On touch devices, the small button is always visible.
 
 On a publisher page, the main Save button saves without default tags. Hover over or focus it to
 reveal the small tag button, which saves with default tags; on touch devices the small button is
@@ -102,7 +104,7 @@ the publisher banner cannot detect the DOI.
   * or by searching **DOI** if `scopus-eid` is not available in TiddlyWiki
 * A icon **Reading** if tag `Reading` is in the tiddler 
 * A link to open Zotero Item by matching **DOI**
-* A link to open first PDF file in a Zotero Item  by matching **DOI**
+* A small link to open the first PDF file in a Zotero item, revealed by hovering over or focusing the Zotero icon when a PDF is available (always visible on touch devices)
 * links above author list back to TiddlyWiki for all tags with tag `Colleague`, `Domain` and `Place`
 
 The **Highlight Tags** filter also highlights the TiddlyWiki banner icon when the publication has

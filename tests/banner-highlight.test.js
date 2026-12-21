@@ -18,8 +18,10 @@ class Element {
         this.isConnected = false;
         this.classList = {
             contains: name => this.className.split(/\s+/).includes(name),
-            add: name => {
-                if (!this.classList.contains(name)) this.className += ` ${name}`;
+            add: (...names) => {
+                for (const name of names) {
+                    if (!this.classList.contains(name)) this.className += ` ${name}`;
+                }
             },
             remove: name => {
                 this.className = this.className.split(/\s+/).filter(item => item !== name).join(" ");
@@ -43,6 +45,85 @@ class Element {
     remove() { this.isConnected = false; }
 }
 
+async function setupPublisherBanner({ children = [], defaulttags = "Reading" } = {}) {
+    let tagToggles = 0;
+    const messages = [];
+    const document = {
+        body: new Element("body"),
+        createElement: tag => new Element(tag),
+        getElementById: id => document.body.children.find(child => child.id === id)
+    };
+    const tw = {
+        getTiddlerByDOI: async () => ({ title: "Publication", tags: [] }),
+        parseStringArray: value => Array.isArray(value) ? value : value.split(/\s+/).filter(Boolean),
+        toggleDefaultTags: async () => {
+            tagToggles++;
+            return { removed: false, tags: ["Reading"] };
+        }
+    };
+    const context = {
+        document,
+        window: {
+            location: { href: "https://example.com/article" },
+            setTimeout: () => 1,
+            requestAnimationFrame: callback => callback(),
+            getComputedStyle: () => ({ paddingLeft: "0", paddingRight: "0", borderLeftWidth: "0", borderRightWidth: "0", columnGap: "5.6px" })
+        },
+        chrome: { runtime: { getURL: value => value, sendMessage: message => { messages.push(message); } } },
+        fetch: async () => ({ text: async () => read("styles/bibtex.css") }),
+        dynamicLoadScript: async script => script.includes("tiddlywiki-api") ? { Tiddlywiki: () => tw } : {},
+        Zotero: () => ({
+            searchItemsByDOI: async () => ({ data: { key: "ITEM" } }),
+            getItemKey: item => item.data.key || null,
+            children: async () => children
+        }),
+        getHighlightTags: async () => new Set(),
+        dragElement: () => {},
+        setTimeout: () => 1,
+        clearTimeout: () => {},
+        URL,
+        console
+    };
+    vm.createContext(context);
+    vm.runInContext(read("scripts/icon.js"), context);
+    vm.runInContext(read("scripts/banner.js"), context);
+    const banner = await context.Banner({ tiddlywikihost: "http://localhost:8080", defaulttags });
+    await banner.publisher("10.1234/example");
+    const content = () => banner.container().shadowRoot.children[1].children[2];
+    return { content, messages, tagToggles: () => tagToggles };
+}
+
+test("publisher groups the first available PDF and tag toggle under their primary icons", async () => {
+    const pdf = key => ({ data: { key, contentType: "application/pdf" } });
+    const env = await setupPublisherBanner({
+        children: [{ data: { key: "NOTE", contentType: "text/plain" } }, pdf(null), pdf("PDF1"), pdf("PDF2")]
+    });
+    const [zotero, , , tiddlywiki] = env.content().children;
+    assert.equal(env.content().children.length, 4);
+    assert.equal(zotero.children.length, 2);
+    assert.equal(zotero.children[0].attributes.href, "zotero://select/library/items/ITEM");
+    assert.equal(zotero.children[1].attributes.href, "zotero://open-pdf/library/items/PDF1");
+    assert.equal(zotero.children[1].attributes["aria-label"], "Open Zotero PDF");
+    assert.equal(zotero.children[1].classList.contains("tw-secondary-action"), true);
+    assert.equal(tiddlywiki.children.length, 2);
+    assert.equal(tiddlywiki.children[1].attributes["aria-label"], "Toggle default tags");
+    assert.equal(tiddlywiki.children[1].classList.contains("tw-secondary-action"), true);
+
+    tiddlywiki.children[0].events.click({ preventDefault() {} });
+    assert.equal(env.messages[0].method, "open_tiddler");
+    await tiddlywiki.children[1].events.click();
+    assert.equal(env.tagToggles(), 1);
+    assert.equal(env.messages.length, 1);
+    assert.equal(env.content().children[3].children.length, 2);
+});
+
+test("publisher omits secondary actions when no PDF or default tags are available", async () => {
+    const env = await setupPublisherBanner({ children: [{ data: { key: "NOTE", contentType: "text/plain" } }], defaulttags: "" });
+    const [zotero, , , tiddlywiki] = env.content().children;
+    assert.equal(zotero.children.length, 1);
+    assert.equal(tiddlywiki.children.length, 1);
+});
+
 test("publisher banner highlights matching tags, including after saving, and clears stale highlights", async () => {
     const apiSource = read("scripts/api/tiddlywiki-api.js");
     const api = await import(`data:text/javascript;base64,${Buffer.from(apiSource).toString("base64")}`);
@@ -63,11 +144,12 @@ test("publisher banner highlights matching tags, including after saving, and cle
     };
     const icon = {
         setContainer: container => { iconContainer = container; },
-        openTwItem: () => iconContainer.appendChild(new Element("a")),
+        openTwItem: (title, container) => (container || iconContainer).appendChild(new Element("a")),
         addDefaultTags: (title, container, api, callback) => {
             assert.equal(title, tiddler.title);
             assert.equal(api, tw);
             onTagged = callback;
+            return container.appendChild(new Element("button"));
         },
         saveTwItem: (doi, container, api, callback) => { onSaved = callback; },
         copyTwCitation() {},
@@ -120,14 +202,15 @@ test("publisher banner highlights matching tags, including after saving, and cle
     assert.equal(filterCalls, 1);
     assert.equal(toggle.classList.contains("tw-highlight"), true);
     assert.match(toggle.attributes["aria-label"], /highlighted/);
-    assert.equal(iconContainer.children[0].classList.contains("tw-highlight"), true);
+    assert.equal(iconContainer.children[0].children[0].classList.contains("tw-highlight"), true);
+    assert.equal(iconContainer.children[0].children[1].classList.contains("tw-secondary-action"), true);
 
     tiddler = { title: "Other", tags: ["Climate Change Extended"] };
     await onTagged();
     assert.equal(filterCalls, 1);
     assert.equal(toggle.classList.contains("tw-highlight"), false);
     assert.doesNotMatch(toggle.attributes["aria-label"], /highlighted/);
-    assert.equal(iconContainer.children[0].classList.contains("tw-highlight"), false);
+    assert.equal(iconContainer.children[0].children[0].classList.contains("tw-highlight"), false);
 });
 
 test("publisher banner is not displayed empty while the initial item lookup is pending", async () => {
