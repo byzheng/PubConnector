@@ -150,7 +150,9 @@ test("hover expands the banner after 150 ms and cancels when the pointer leaves"
     env.advanceTime(1);
     assert.equal(panel.classList.contains("tw-banner-collapsed"), false);
     panel.events.mouseleave();
-    env.advanceTime(200);
+    env.advanceTime(999);
+    assert.equal(panel.classList.contains("tw-banner-collapsed"), false);
+    env.advanceTime(1);
     assert.equal(panel.classList.contains("tw-banner-collapsed"), true);
 });
 
@@ -163,12 +165,44 @@ test("activation expands immediately and pending hover is cancelled on activatio
     toggle.events.click({ preventDefault() {}, stopPropagation() {}, detail: 1 });
     assert.equal(panel.classList.contains("tw-banner-collapsed"), false);
     panel.events.mouseleave();
-    env.advanceTime(200);
+    env.advanceTime(1000);
     assert.equal(panel.classList.contains("tw-banner-collapsed"), true);
 
     panel.events.mouseenter();
     env.banner.remove();
     env.advanceTime(150);
+    assert.equal(panel.classList.contains("tw-banner-collapsed"), true);
+});
+
+test("returning to a banner with floating actions cancels its delayed collapse", async () => {
+    const env = await setupPublisherBanner();
+    const panel = env.banner.container().shadowRoot.children[1];
+    panel.children[1].events.click({ preventDefault() {}, stopPropagation() {}, detail: 1 });
+    panel.events.mouseleave();
+    env.advanceTime(700);
+    panel.events.mouseenter();
+    env.advanceTime(300);
+    assert.equal(panel.classList.contains("tw-banner-collapsed"), false);
+});
+
+test("a banner without floating actions retains the shorter exit delay", async () => {
+    const env = await setupPublisherBanner({ hasTiddler: false, defaulttags: "" });
+    const panel = env.banner.container().shadowRoot.children[1];
+    panel.children[1].events.click({ preventDefault() {}, stopPropagation() {}, detail: 1 });
+    panel.events.mouseleave();
+    env.advanceTime(200);
+    assert.equal(panel.classList.contains("tw-banner-collapsed"), true);
+});
+
+test("losing focus gives floating actions the same grace period", async () => {
+    const env = await setupPublisherBanner();
+    const panel = env.banner.container().shadowRoot.children[1];
+    panel.matches = () => false;
+    panel.children[1].events.click({ preventDefault() {}, stopPropagation() {}, detail: 1 });
+    panel.events.focusout({ target: env.content(), relatedTarget: null });
+    env.advanceTime(999);
+    assert.equal(panel.classList.contains("tw-banner-collapsed"), false);
+    env.advanceTime(1);
     assert.equal(panel.classList.contains("tw-banner-collapsed"), true);
 });
 

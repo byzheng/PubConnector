@@ -102,13 +102,13 @@ async function Banner(options) {
         this_panel.addEventListener("mouseleave", function () {
             clearAutoExpand();
             if (!isCollapsed() && !this_panel.contains(this_shadow.activeElement)) {
-                scheduleAutoCollapse(200);
+                scheduleAutoCollapseAfterExit();
             }
         });
         this_panel.addEventListener("focusin", clearAutoCollapse);
         this_panel.addEventListener("focusout", function (event) {
             if (event.target !== this_toggle && !this_panel.contains(event.relatedTarget) && !this_panel.matches(":hover")) {
-                scheduleAutoCollapse(200);
+                scheduleAutoCollapseAfterExit();
             }
         });
 
@@ -176,6 +176,10 @@ async function Banner(options) {
         collapseTimer = window.setTimeout(function () {
             setCollapsed(true);
         }, delay);
+    }
+
+    function scheduleAutoCollapseAfterExit() {
+        scheduleAutoCollapse(this_panel.classList.contains("tw-banner-has-floating-actions") ? 1000 : 200);
     }
 
     function setCollapsed(collapsed, suppressAttention = false) {
