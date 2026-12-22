@@ -494,6 +494,15 @@
   transition: visibility 0s 500ms, opacity 0s 500ms;
 }
 
+@media (hover: hover) {
+  body:has(.tw-reference-trigger:hover, .tw-reference-entry:hover) .tw-reference-actions {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: none;
+  }
+}
+
 .tw-reference-trigger:hover + .tw-reference-anchor .tw-reference-actions,
 .tw-reference-anchor:hover .tw-reference-actions,
 .tw-reference-entry:hover .tw-reference-entry-anchor .tw-reference-actions {
