@@ -356,6 +356,7 @@ function Icon(options, container) {
                 return save(true);
             });
         }
+        return tagButton;
     }
 
      // Helper function to create a icon to zotero item

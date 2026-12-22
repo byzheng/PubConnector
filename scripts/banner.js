@@ -306,9 +306,12 @@ async function Banner(options) {
             this_icon.publisherByDOI(doi);
             this_icon.scholarSearchDOI(doi);
             //this_icon.scopusItem(doi);
-            this_icon.saveTwItem(doi, undefined, this_tw, async function () {
+            const tagButton = this_icon.saveTwItem(doi, undefined, this_tw, async function () {
                 await rebuildPublisher(doi, true);
             });
+            if (tagButton) {
+                this_panel.classList.add("tw-banner-has-floating-actions");
+            }
         }
 
 

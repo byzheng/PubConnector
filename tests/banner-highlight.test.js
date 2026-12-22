@@ -221,6 +221,15 @@ test("a Zotero PDF floats even when no TiddlyWiki item exists", async () => {
     assert.equal(withoutPdf.banner.container().shadowRoot.children[1].classList.contains("tw-banner-has-floating-actions"), false);
 });
 
+test("the save-with-tags action floats when no TiddlyWiki item or Zotero PDF exists", async () => {
+    const env = await setupPublisherBanner({ hasTiddler: false });
+    const panel = env.banner.container().shadowRoot.children[1];
+    const save = env.content().children[3];
+    assert.equal(save.classList.contains("tw-save-control"), true);
+    assert.equal(save.children[1].classList.contains("tw-save-default-tags"), true);
+    assert.equal(panel.classList.contains("tw-banner-has-floating-actions"), true);
+});
+
 test("publisher banner highlights matching tags, including after saving, and clears stale highlights", async () => {
     const apiSource = read("scripts/api/tiddlywiki-api.js");
     const api = await import(`data:text/javascript;base64,${Buffer.from(apiSource).toString("base64")}`);

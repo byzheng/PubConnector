@@ -69,7 +69,7 @@ In the extension options, **Default Tags** accepts a TiddlyWiki list such as `[[
 It is empty by default. When set, a toggle-tags button appears for existing publications on
 publisher and Google Scholar pages. The button adds missing default tags, or removes all default
 tags when they are already present. Other tags are preserved. On publisher pages, hover over or
-focus the TiddlyWiki icon to reveal a floating button at its bottom-right corner.
+focus the TiddlyWiki icon to reveal a floating button overlapping its bottom-right corner.
 On touch devices, the small button is always visible.
 
 On a publisher page, the main Save button saves without default tags. Hover over or focus it to
@@ -89,7 +89,7 @@ When saving a publication, the progress card shows the current Zotero, BibTeX, T
 Hover over the collapsed banner for 150 ms or activate it to expand it, then drag the dotted grip on the left to move it.
 Expansion animates over 180 ms unless reduced motion is enabled.
 Small actions appear after hovering over their main icon for 150 ms, or immediately on keyboard focus or touch devices.
-The tag, copy-title, and Zotero PDF actions float below their main icons without resizing the banner.
+The tag, save-with-tags, copy-title, and Zotero PDF actions overlap their main icon's bottom-right corner slightly.
 
 ### **Publisher website**
 
