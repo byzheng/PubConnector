@@ -106,6 +106,7 @@ test("publisher reference actions preserve links, include publisher links, and a
             const classes = new Set();
             this.classList = {
                 add: (...names) => names.forEach(name => classes.add(name)),
+                remove: (...names) => names.forEach(name => classes.delete(name)),
                 contains: name => classes.has(name)
             };
         }
@@ -162,16 +163,20 @@ test("publisher reference actions preserve links, include publisher links, and a
             if (selector === "[data-tw-reference-tabindex]") {
                 return descendants(body).filter(element => element.hasAttribute("data-tw-reference-tabindex"));
             }
+            if (selector === ".tw-reference-matched") {
+                return descendants(body).filter(element => element.classList.contains("tw-reference-matched"));
+            }
             return citations;
         }
     };
     const messages = [];
     let failLookup = false;
+    let hasMatch = true;
     const tw = {
         getDOISelectors: async () => [],
         getTiddlers: async filter => {
             if (failLookup) throw new Error("TiddlyWiki unavailable");
-            return filter.includes("10.1111/matched") ? [{ title: "Matched publication" }] : [];
+            return hasMatch && filter.includes("10.1111/matched") ? [{ title: "Matched publication" }] : [];
         }
     };
     const context = {
@@ -204,6 +209,10 @@ test("publisher reference actions preserve links, include publisher links, and a
         assert.equal(citations[0].parentElement, body);
         assert.equal(citations[0].getAttribute("href"), "#ref-1");
         assert.equal(references[0].getAttribute("tabindex"), "0");
+        assert.equal(citations[0].classList.contains("tw-reference-matched"), true);
+        assert.equal(citations[1].classList.contains("tw-reference-matched"), true);
+        assert.equal(citations[2].classList.contains("tw-reference-matched"), false);
+        assert.equal(references[0].classList.contains("tw-reference-matched"), false);
         for (const target of [citations[0], citations[1], references[0]]) {
             const actions = actionsFor(target);
             assert.deepEqual(actions.map(action => action.dataset.kind), ["publisher", "tiddlywiki"]);
@@ -219,6 +228,11 @@ test("publisher reference actions preserve links, include publisher links, and a
     actionsFor(citations[0])[1].events.click({ preventDefault() {} });
     assert.equal(messages[0].method, "open_tiddler");
     assert.equal(messages[0].tiddler, "Matched publication");
+
+    hasMatch = false;
+    await publisher.execute();
+    assert.equal(citations[0].classList.contains("tw-reference-matched"), false);
+    assert.deepEqual(actionsFor(citations[0]).map(action => action.dataset.kind), ["publisher"]);
 
     failLookup = true;
     await assert.rejects(publisher.execute(), /TiddlyWiki unavailable/);

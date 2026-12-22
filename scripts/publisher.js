@@ -36,6 +36,7 @@ async function Publisher(options) {
             el.removeAttribute("tabindex");
             el.removeAttribute("data-tw-reference-tabindex");
         });
+        document.querySelectorAll(".tw-reference-matched").forEach(el => el.classList.remove("tw-reference-matched"));
         referenceControls = new WeakMap();
         // Add publisher banner
         await banner.publisher(doi);
@@ -456,7 +457,12 @@ async function Publisher(options) {
         var filter = `[tag[bibtex-entry]] :filter[get[bibtex-doi]search:title[${doi}]]`;
         const tiddlers = await this_tw.getTiddlers(filter);
         if (tiddlers.length === 1) {
-            elements.forEach(element => addReferenceActions(element, doi, tiddlers[0]));
+            elements.forEach(element => {
+                if (element.tagName === "A") {
+                    element.classList.add("tw-reference-matched");
+                }
+                addReferenceActions(element, doi, tiddlers[0]);
+            });
         }
     }
 

@@ -464,6 +464,10 @@
   border: none !important;
 }
 
+.tw-reference-trigger.tw-reference-matched {
+  background-color: rgba(112, 150, 179, 0.2);
+}
+
 .tw-reference-anchor {
   position: relative;
   display: inline-block;
@@ -486,8 +490,8 @@
   background: #fff;
   visibility: hidden;
   opacity: 0;
-  pointer-events: none;
-  transition: visibility 0s 150ms, opacity 0s 150ms;
+  pointer-events: auto;
+  transition: visibility 0s 500ms, opacity 0s 500ms;
 }
 
 .tw-reference-trigger:hover + .tw-reference-anchor .tw-reference-actions,
