@@ -7,6 +7,7 @@ async function Publisher(options) {
     const this_href = window.location.href;
     const tw_api = await dynamicLoadScript('scripts/api/tiddlywiki-api.js');
     const this_tw = tw_api.Tiddlywiki(options.tiddlywikihost);
+    let referenceControls = new WeakMap();
 
     async function waitForDOI(selectors, maxAttempts = 10, delayMs = 500) {
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
@@ -30,7 +31,12 @@ async function Publisher(options) {
         // remove old banner if exists
         banner.remove();
         // remove previously injected icons and tags
-        document.querySelectorAll(".tw-icon, .tw-icon-tiny, .tw-tag").forEach(el => el.remove());
+        document.querySelectorAll(".tw-reference-anchor, .tw-icon, .tw-icon-tiny, .tw-tag").forEach(el => el.remove());
+        document.querySelectorAll("[data-tw-reference-tabindex]").forEach(el => {
+            el.removeAttribute("tabindex");
+            el.removeAttribute("data-tw-reference-tabindex");
+        });
+        referenceControls = new WeakMap();
         // Add publisher banner
         await banner.publisher(doi);
         // Add Zotero related icons
@@ -50,7 +56,7 @@ async function Publisher(options) {
         await update_page();
         // banner.setWidth();
         // inject reference
-        injectReference(doi, this_options);
+        await injectReference(doi, this_options);
 
     }
 
@@ -200,17 +206,76 @@ async function Publisher(options) {
     }
 
 
-    function addPublisherLinkByDOI(element, doi) {
-        var img = document.createElement("img");
-        img.src = chrome.runtime.getURL("images/LinkOut.svg");
-        img.classList.add("tw-svg-inline");
-        var sa = document.createElement("a");
-        sa.appendChild(img);
-        sa.setAttribute("href", "https://doi.org/" + doi);
-        sa.setAttribute("target", "_blank");
-        sa.classList.add("tw-icon-tiny");
+    function referenceActions(element) {
+        const isLink = element.tagName === "A";
+        const existing = referenceControls.get(element);
+        if (existing) {
+            return existing;
+        }
 
-        element.parentElement.insertBefore(sa, element.nextSibling);
+        element.classList.add(isLink ? "tw-reference-trigger" : "tw-reference-entry");
+        const anchor = document.createElement("span");
+        anchor.classList.add("tw-reference-anchor");
+        if (!isLink) {
+            anchor.classList.add("tw-reference-entry-anchor");
+        }
+        const actions = document.createElement("span");
+        actions.classList.add("tw-reference-actions");
+        anchor.appendChild(actions);
+        referenceControls.set(element, actions);
+        if (isLink) {
+            element.parentElement.insertBefore(anchor, element.nextSibling);
+        } else {
+            if (!element.hasAttribute("tabindex") &&
+                !element.querySelector('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')) {
+                element.setAttribute("tabindex", "0");
+                element.setAttribute("data-tw-reference-tabindex", "");
+            }
+            let parent = element;
+            while (true) {
+                let last = parent.lastChild;
+                while (last && (last.nodeType === 8 || (last.nodeType === 3 && !last.textContent.trim()))) {
+                    last = last.previousSibling;
+                }
+                if (!last || last.nodeType !== 1 || !["P", "DIV", "SPAN"].includes(last.tagName)) {
+                    break;
+                }
+                parent = last;
+            }
+            parent.appendChild(anchor);
+        }
+        return actions;
+    }
+
+    function addReferenceActions(element, doi, tiddler) {
+        const actions = referenceActions(element);
+        const existing = Array.from(actions.children);
+        if (!existing.some(action => action.dataset.doi === doi && action.dataset.kind === "publisher")) {
+            const link = document.createElement("a");
+            link.classList.add("tw-reference-action", "tw-icon-tiny");
+            link.dataset.doi = doi;
+            link.dataset.kind = "publisher";
+            link.href = "https://doi.org/" + doi;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.title = "Open publication at publisher";
+            link.setAttribute("aria-label", `Open publication at publisher: ${doi}`);
+            const img = document.createElement("img");
+            img.src = chrome.runtime.getURL("images/LinkOut.svg");
+            img.alt = "";
+            link.appendChild(img);
+            actions.appendChild(link);
+        }
+        if (tiddler && !existing.some(action => action.dataset.doi === doi && action.dataset.kind === "tiddlywiki")) {
+            const link = Icon(this_options).openTwItem(tiddler.title);
+            link.classList.add("tw-reference-action");
+            link.dataset.doi = doi;
+            link.dataset.kind = "tiddlywiki";
+            link.title = "Open TiddlyWiki item";
+            link.setAttribute("aria-label", `Open TiddlyWiki item: ${tiddler.title}`);
+            link.firstElementChild.alt = "";
+            actions.appendChild(link);
+        }
     }
 
 
@@ -339,6 +404,7 @@ async function Publisher(options) {
 
         // Query reference elements
         const elements = document.querySelectorAll(css_reference);
+        const requests = [];
         elements.forEach(element => {
             let dois_reference = [];
             let dois_crossref = [];
@@ -377,20 +443,20 @@ async function Publisher(options) {
             //console.log(get_href_id(element), ": ", dois);
             dois.forEach(doi => {
                 if (doi !== thisdoi) {
-                    injectReferenceByDOI([element, reference_element], doi, options);
+                    requests.push(injectReferenceByDOI([element, reference_element], doi));
                 }
             });
         });
+        await Promise.all(requests);
     }
 
-    async function injectReferenceByDOI(element, doi, options) {
+    async function injectReferenceByDOI(elements, doi) {
+        elements.forEach(element => addReferenceActions(element, doi));
         // Make the request to TiddlyWiki
         var filter = `[tag[bibtex-entry]] :filter[get[bibtex-doi]search:title[${doi}]]`;
         const tiddlers = await this_tw.getTiddlers(filter);
-        if (tiddlers.length !== 1) {
-            addPublisherLinkByDOI(element[0], doi);
-        } else {
-            addTiddlyWikiIconsDOIinText(element, tiddlers[0], options.tiddlywikihost);
+        if (tiddlers.length === 1) {
+            elements.forEach(element => addReferenceActions(element, doi, tiddlers[0]));
         }
     }
 

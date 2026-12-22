@@ -94,3 +94,133 @@ test("publisher rejects failed and malformed selector responses", async () => {
         assert.deepEqual(banners, []);
     }
 });
+
+test("publisher reference actions preserve links, include publisher links, and avoid duplicates", async () => {
+    class Element {
+        constructor(tag) {
+            this.tagName = tag.toUpperCase();
+            this.children = [];
+            this.dataset = {};
+            this.attributes = {};
+            this.events = {};
+            const classes = new Set();
+            this.classList = {
+                add: (...names) => names.forEach(name => classes.add(name)),
+                contains: name => classes.has(name)
+            };
+        }
+        appendChild(child) {
+            child.parentElement = this;
+            this.children.push(child);
+            return child;
+        }
+        insertBefore(child, next) {
+            child.parentElement = this;
+            const index = this.children.indexOf(next);
+            this.children.splice(index < 0 ? this.children.length : index, 0, child);
+            return child;
+        }
+        remove() {
+            const siblings = this.parentElement.children;
+            siblings.splice(siblings.indexOf(this), 1);
+        }
+        setAttribute(name, value) { this.attributes[name] = value; }
+        getAttribute(name) { return this.attributes[name]; }
+        hasAttribute(name) { return Object.hasOwn(this.attributes, name); }
+        removeAttribute(name) { delete this.attributes[name]; }
+        querySelector() { return null; }
+        addEventListener(name, callback) { this.events[name] = callback; }
+        get firstElementChild() { return this.children[0]; }
+        get nextElementSibling() {
+            const siblings = this.parentElement.children;
+            return siblings[siblings.indexOf(this) + 1] || null;
+        }
+        get nextSibling() { return this.nextElementSibling; }
+    }
+
+    const body = new Element("body");
+    const citations = ["#ref-1", "#ref-1", "#ref-2"].map(href => {
+        const link = new Element("a");
+        link.setAttribute("href", href);
+        body.appendChild(link);
+        return link;
+    });
+    const references = [new Element("li"), new Element("li")];
+    references.forEach(reference => {
+        reference.outerHTML = "<li>Reference</li>";
+        body.appendChild(reference);
+    });
+    const descendants = element => element.children.flatMap(child => [child, ...descendants(child)]);
+    const document = {
+        createElement: tag => new Element(tag),
+        querySelector: selector => selector.includes('p[id="ref-1"]') ? references[0] : references[1],
+        querySelectorAll: selector => {
+            if (selector.startsWith(".tw-reference-anchor")) {
+                return descendants(body).filter(element => ["tw-reference-anchor", "tw-icon", "tw-icon-tiny", "tw-tag"]
+                    .some(name => element.classList.contains(name)));
+            }
+            if (selector === "[data-tw-reference-tabindex]") {
+                return descendants(body).filter(element => element.hasAttribute("data-tw-reference-tabindex"));
+            }
+            return citations;
+        }
+    };
+    const messages = [];
+    let failLookup = false;
+    const tw = {
+        getDOISelectors: async () => [],
+        getTiddlers: async filter => {
+            if (failLookup) throw new Error("TiddlyWiki unavailable");
+            return filter.includes("10.1111/matched") ? [{ title: "Matched publication" }] : [];
+        }
+    };
+    const context = {
+        URL, console, document,
+        window: { location: { href: "https://link.springer.com/article/example" } },
+        chrome: { runtime: {
+            getURL: value => value,
+            sendMessage: message => messages.push(message)
+        } },
+        dynamicLoadScript: async file => file.includes("tiddlywiki-api")
+            ? { Tiddlywiki: () => tw }
+            : { getDOI: () => "10.9999/current", extractDOIs: () => [] },
+        Banner: async () => ({ remove() {}, publisher: async () => {}, tiddler: () => null }),
+        extractScopusEID: () => null,
+        crossrefWorks: async () => ({ message: { reference: [
+            { key: "reference-1", DOI: "10.1111/matched" },
+            { key: "reference-2", DOI: "10.2222/missing" }
+        ] } })
+    };
+    vm.createContext(context);
+    vm.runInContext(read("scripts/icon.js"), context);
+    vm.runInContext(read("scripts/publisher.js"), context);
+    const publisher = await context.Publisher({ tiddlywikihost: "https://wiki.example" });
+    const actionsFor = target => target.tagName === "A"
+        ? target.nextElementSibling.firstElementChild.children
+        : target.children.find(child => child.classList.contains("tw-reference-anchor")).firstElementChild.children;
+
+    for (let run = 0; run < 2; run++) {
+        await publisher.execute();
+        assert.equal(citations[0].parentElement, body);
+        assert.equal(citations[0].getAttribute("href"), "#ref-1");
+        assert.equal(references[0].getAttribute("tabindex"), "0");
+        for (const target of [citations[0], citations[1], references[0]]) {
+            const actions = actionsFor(target);
+            assert.deepEqual(actions.map(action => action.dataset.kind), ["publisher", "tiddlywiki"]);
+            assert.equal(actions[0].href, "https://doi.org/10.1111/matched");
+            assert.equal(actions[1].attributes["aria-label"], "Open TiddlyWiki item: Matched publication");
+        }
+        for (const target of [citations[2], references[1]]) {
+            const actions = actionsFor(target);
+            assert.deepEqual(actions.map(action => action.dataset.kind), ["publisher"]);
+            assert.equal(actions[0].href, "https://doi.org/10.2222/missing");
+        }
+    }
+    actionsFor(citations[0])[1].events.click({ preventDefault() {} });
+    assert.equal(messages[0].method, "open_tiddler");
+    assert.equal(messages[0].tiddler, "Matched publication");
+
+    failLookup = true;
+    await assert.rejects(publisher.execute(), /TiddlyWiki unavailable/);
+    assert.deepEqual(actionsFor(citations[0]).map(action => action.dataset.kind), ["publisher"]);
+});

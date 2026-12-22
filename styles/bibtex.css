@@ -464,6 +464,79 @@
   border: none !important;
 }
 
+.tw-reference-anchor {
+  position: relative;
+  display: inline-block;
+  width: 0;
+  height: 0;
+  vertical-align: baseline;
+  line-height: 0;
+}
+
+.tw-reference-actions {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid #557d9b;
+  border-radius: 4px;
+  background: #fff;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: visibility 0s 150ms, opacity 0s 150ms;
+}
+
+.tw-reference-trigger:hover + .tw-reference-anchor .tw-reference-actions,
+.tw-reference-anchor:hover .tw-reference-actions,
+.tw-reference-entry:hover .tw-reference-entry-anchor .tw-reference-actions {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transition: visibility 0s 150ms, opacity 0s 150ms;
+}
+
+.tw-reference-trigger:focus + .tw-reference-anchor .tw-reference-actions,
+.tw-reference-anchor:focus-within .tw-reference-actions,
+.tw-reference-entry:focus-within .tw-reference-entry-anchor .tw-reference-actions {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transition: none;
+}
+
+.tw-reference-actions .tw-reference-action {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+}
+
+.tw-reference-action img {
+  width: 20px;
+  height: 20px;
+  max-width: none;
+}
+
+.tw-reference-action:focus-visible {
+  outline: 2px solid #557d9b;
+  outline-offset: 1px;
+}
+
+@media (hover: none) {
+  .tw-reference-actions {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
 
 
 

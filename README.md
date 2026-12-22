@@ -113,6 +113,9 @@ the publisher banner cannot detect the DOI.
 The **Highlight Tags** filter also highlights the TiddlyWiki banner icon when the publication has
 one of the returned tag tiddlers. The collapsed banner is highlighted as well.
 
+On supported publisher pages, hover over or focus a citation or reference entry to reveal links
+to the publisher and, when matched, TiddlyWiki. These links are always visible on touch devices.
+
 <img width="336" alt="image" src="https://github.com/user-attachments/assets/bb964b84-1630-473d-bb99-fc7c8349e600">
 
 
