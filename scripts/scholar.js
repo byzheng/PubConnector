@@ -97,10 +97,7 @@ async function Scholar(options) {
             let span = icon.openTwItem(tiddler.title, undefined,
                 "tw-svg-small");
             const tags = tw.parseStringArray(tiddler.tags || []);
-            if (tags.some(tag => highlightTags.has(tag))) {
-                span.classList.add("tw-highlight");
-                span.title = "Highlighted TiddlyWiki tag";
-            }
+            setIconHighlight(span, tags.some(tag => highlightTags.has(tag)));
             var qry = "div.gs_fl, h3.gs_ora_tt";
             let target = items[i].querySelector(qry);
             if (!target) {
@@ -108,13 +105,7 @@ async function Scholar(options) {
             }
             const control = createItemControl(target, span);
             const tagButton = icon.addDefaultTags(tiddler.title, control, tw, updatedTags => {
-                if (updatedTags.some(tag => highlightTags.has(tag))) {
-                    span.classList.add("tw-highlight");
-                    span.title = "Highlighted TiddlyWiki tag";
-                } else {
-                    span.classList.remove("tw-highlight");
-                    span.title = "";
-                }
+                setIconHighlight(span, updatedTags.some(tag => highlightTags.has(tag)));
             }, "tw-svg-small");
             if (tagButton) {
                 tagButton.classList.add("tw-secondary-action");
@@ -140,7 +131,7 @@ async function Scholar(options) {
                 link.classList.add("tw-scholar-author"); // Add class tw-tag
             });
 
-            setItemStyle(items[i]);
+            items[i].classList.add("tw-scholar-match");
         }
     }
     function getScholarUserFromUrl(url) {
@@ -174,6 +165,8 @@ async function Scholar(options) {
             const icon = Icon(this_options);
             var span = icon.openTwItem(tiddler.title, undefined,
                 "tw-svg-small");
+            span.title = "Open saved TiddlyWiki item";
+            span.setAttribute("aria-label", span.title);
             var qry = "td.gsc_a_y";
 
             let target = items[i].querySelector(qry);
@@ -192,8 +185,16 @@ async function Scholar(options) {
                 tagButton.classList.add("tw-secondary-action");
                 control.classList.add("tw-scholar-has-default-tags");
             }
-            setItemStyle(items[i]);
+            items[i].classList.add("tw-scholar-match");
         }
+    }
+
+    function setIconHighlight(icon, highlighted) {
+        icon.classList.toggle("tw-highlight", highlighted);
+        icon.title = highlighted
+            ? "Open saved TiddlyWiki item (highlighted TiddlyWiki tag)"
+            : "Open saved TiddlyWiki item";
+        icon.setAttribute("aria-label", icon.title);
     }
 
     function createItemControl(target, link) {

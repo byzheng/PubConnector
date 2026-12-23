@@ -52,7 +52,8 @@ async function setup(items, lookup) {
         }) }),
         Icon: () => ({ openTwItem: (title, target, size) => {
             const classes = new Set();
-            return { title, size, classes, classList: { add: name => classes.add(name) } };
+            return { tiddlerTitle: title, size, classes, classList: { add: name => classes.add(name) },
+                setAttribute(name, value) { this[name] = value; } };
         } }),
         console: { error: (...args) => errors.push(args) }
     };
@@ -72,7 +73,9 @@ test("OpenAlex adds icons only for DOI matches and handles dynamic results", asy
     await flush();
     assert.deepEqual(harness.calls, ["10.1016/j.fcr.2020.107896", "10.1234/unknown"]);
     assert.equal(harness.observed.options.subtree, true);
-    assert.equal(matched.icons[0].title, "Title 10.1016/j.fcr.2020.107896");
+    assert.equal(matched.icons[0].tiddlerTitle, "Title 10.1016/j.fcr.2020.107896");
+    assert.equal(matched.icons[0].title, "Open saved TiddlyWiki item");
+    assert.equal(matched.icons[0]["aria-label"], "Open saved TiddlyWiki item");
     assert.equal(matched.icons[0].size, "tw-svg-small");
     assert.equal(matched.classes.has("tw-openalex-match"), true);
     assert.equal(matched.icons[0].classes.has("tw-openalex-icon"), true);
@@ -89,8 +92,8 @@ test("OpenAlex adds icons only for DOI matches and handles dynamic results", asy
     noDoi.doi = "10.1234/late";
     harness.notify();
     await flush();
-    assert.equal(added.icons[0].title, "Title 10.1234/new");
-    assert.equal(noDoi.icons[0].title, "Title 10.1234/late");
+    assert.equal(added.icons[0].tiddlerTitle, "Title 10.1234/new");
+    assert.equal(noDoi.icons[0].tiddlerTitle, "Title 10.1234/late");
     matched.icons = [];
     harness.notify();
     assert.equal(matched.icons.length, 1);
@@ -114,7 +117,7 @@ test("OpenAlex ignores stale lookups and reports failed lookups", async () => {
     resolveOld({ title: "Old title" });
     await flush();
     assert.equal(item.icons.length, 1);
-    assert.equal(item.icons[0].title, "New title");
+    assert.equal(item.icons[0].tiddlerTitle, "New title");
     item.doi = "10.1234/error";
     harness.notify();
     await flush();

@@ -6,6 +6,8 @@ async function OpenAlex(options) {
     function addIcon(item, state) {
         state.icon = Icon(options).openTwItem(state.tiddler.title, undefined, "tw-svg-small");
         state.icon.classList.add("tw-openalex-icon");
+        state.icon.title = "Open saved TiddlyWiki item";
+        state.icon.setAttribute("aria-label", state.icon.title);
         item.classList.add("tw-openalex-match");
         item.appendChild(state.icon);
     }

@@ -168,9 +168,10 @@ This highlight applies to search and citation results, not author profile public
 
 ### openalex.org
 
-On the works search page, results with a DOI matching a TiddlyWiki `bibtex-entry` display
-a highlighted result and an icon in the bottom-right corner linking to that tiddler. Results
-added or updated as you search are also supported.
+On Google Scholar and the OpenAlex works search page, results matching a TiddlyWiki entry have a
+subtle left border and a TiddlyWiki icon linking to that entry. A match does not imply a PDF has
+been downloaded. On OpenAlex, matching uses the DOI of a `bibtex-entry` tiddler and the icon
+appears in the bottom-right corner. Results added or updated as you search are also supported.
 
 ## Send image to TiddlyWiki
 

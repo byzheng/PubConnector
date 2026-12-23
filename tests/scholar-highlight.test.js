@@ -26,14 +26,14 @@ test("Scholar highlights icons using the titles returned by the configured filte
         const icons = [];
         const actions = [];
         const items = itemTags.map((tags, index) => {
-            const icon = { classes: new Set(), title: "" };
+            const icon = { classes: new Set(), title: "", setAttribute(name, value) { this[name] = value; } };
             icon.classList = {
-                add: name => icon.classes.add(name),
-                remove: name => icon.classes.delete(name)
+                toggle: (name, enabled) => enabled ? icon.classes.add(name) : icon.classes.delete(name)
             };
             icons.push(icon);
             const target = element();
             return {
+                ...element(),
                 dataset: { cid: String(index) },
                 querySelector: selector => selector === "div.gs_fl, h3.gs_ora_tt"
                     ? target : null,
@@ -49,14 +49,17 @@ test("Scholar highlights icons using the titles returned by the configured filte
             },
             getTiddlerByFilter: async filter => {
                 const index = Number(filter.match(/field:scholar-cid\[(.*?)\]/)[1]);
+                if (itemTags[index] === null) return undefined;
                 return { title: "Publication", tags: itemTags[index], "scholar-cites": "456" };
-            }
+            },
+            getTiddlerByDOI: async () => undefined
         };
         const context = {
             window: { location: { href: "https://scholar.google.com/scholar?q=test" } },
             URL,
             document: { querySelectorAll: () => items, createElement: element },
-            dynamicLoadScript: async script => script.includes("tiddlywiki-api") ? { Tiddlywiki: () => tw } : {},
+            dynamicLoadScript: async script => script.includes("tiddlywiki-api")
+                ? { Tiddlywiki: () => tw } : { extractDOIs: () => [] },
             Hidden: () => ({ has: () => false, create: () => {} }),
             Icon: () => ({
                 openTwItem: () => icons.shift(),
@@ -84,8 +87,9 @@ test("Scholar highlights icons using the titles returned by the configured filte
         }
         return { filters, actions, icons: allIcons.map(icon => ({
             highlighted: icon.classes.has("tw-highlight"),
-            title: icon.title
-        })) };
+            title: icon.title,
+            label: icon["aria-label"]
+        })), matched: items.map(item => item.classes.has("tw-scholar-match")) };
     }
 
     const filter = "[[APSIM]taggingtree[]tag[Domain]]";
@@ -94,7 +98,11 @@ test("Scholar highlights icons using the titles returned by the configured filte
     ]);
     assert.deepEqual(result.filters, [filter]);
     assert.deepEqual(result.icons.map(icon => icon.highlighted), [true, true, false, false, true]);
-    assert.equal(result.icons[0].title, "Highlighted TiddlyWiki tag");
+    assert.equal(result.icons[0].title, "Open saved TiddlyWiki item (highlighted TiddlyWiki tag)");
+    assert.equal(result.icons[0].label, result.icons[0].title);
+    assert.deepEqual(result.matched, [true, true, true, true, true]);
+    const unmatched = await run("", [], [null]);
+    assert.deepEqual(unmatched.matched, [false]);
     const empty = await run("  ", ["Reading"], [["Reading"]]);
     assert.deepEqual(empty.filters, []);
     assert.equal(empty.icons[0].highlighted, false);
@@ -115,7 +123,8 @@ test("Scholar highlights icons using the titles returned by the configured filte
     assert.equal(tagged.icons[0].highlighted, true);
     const removed = await run(filter, ["Reading"], [["Reading"], ["Reading"]], ["Other"]);
     assert.deepEqual(removed.icons.map(icon => icon.highlighted), [false, true]);
-    assert.equal(removed.icons[0].title, "");
+    assert.equal(removed.icons[0].title, "Open saved TiddlyWiki item");
+    assert.equal(removed.icons[0].label, removed.icons[0].title);
     const stillHighlighted = await run(filter, ["Reading", "Other"], [["Reading"]], ["Other"]);
     assert.equal(stillHighlighted.icons[0].highlighted, true);
 });
@@ -127,6 +136,7 @@ test("Scholar author publication rows receive the default-tags action", async ()
     const target = { ...element(), textContent: "2025" };
     const title = { textContent: "Publication", nextElementSibling: null, getAttribute: () => "/citation" };
     const item = {
+        ...element(),
         querySelector: selector => ({
             "td.gsc_a_t > a": title,
             "td.gsc_a_c > a": { getAttribute: () => "https://scholar.google.com/citations?cites=123" },
@@ -150,7 +160,7 @@ test("Scholar author publication rows receive the default-tags action", async ()
         Banner: async () => ({ colleague: async () => {}, tiddler: () => ({ title: "Colleague" }) }),
         Hidden: () => ({ has: () => false, create: () => {} }),
         Icon: () => ({
-            openTwItem: () => ({}),
+            openTwItem: () => ({ setAttribute(name, value) { this[name] = value; } }),
             addDefaultTags: (title, container, api, callback, size) => {
                 const button = element();
                 container.appendChild(button);
@@ -168,6 +178,9 @@ test("Scholar author publication rows receive the default-tags action", async ()
     await scholar.execute();
     await actionReady;
     assert.equal(action.title, "Publication");
+    assert.equal(item.classes.has("tw-scholar-match"), true);
+    assert.equal(action.container.children[0].title, "Open saved TiddlyWiki item");
+    assert.equal(action.container.children[0]["aria-label"], "Open saved TiddlyWiki item");
     assert.equal(target.children[0], action.container);
     assert.equal(action.container.classes.has("tw-secondary-control"), true);
     assert.equal(action.container.classes.has("tw-scholar-control"), true);
