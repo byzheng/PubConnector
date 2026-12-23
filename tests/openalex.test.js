@@ -41,7 +41,7 @@ async function setup(items, lookup) {
     const context = {
         document: {
             body: {},
-            querySelectorAll: selector => selector === ".results-container .result-content" ? items : []
+            querySelectorAll: selector => selector === ".results-container .result-item" ? items : []
         },
         MutationObserver: class {
             constructor(callback) { notify = callback; }
