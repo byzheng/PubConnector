@@ -16,7 +16,7 @@ This Chrome extension is designed to address these issues, streamlining the rese
 ## Features:  
 - Access your [Zotero](https://www.zotero.org) items and open associated PDF files.  
 - Navigate to specific [TiddlyWiki](https://tiddlywiki.com) tiddlers for organized research notes.  
-- Link to scholarly resources, including [Scopus](https://www.scopus.com), [Google Scholar](https://scholar.google.com), publishers, and more.  
+- Link to scholarly resources, including [Scopus](https://www.scopus.com), [Google Scholar](https://scholar.google.com), [OpenAlex](https://openalex.org), publishers, and more.
 - Send image to Tiddlywki
 
 
@@ -165,6 +165,11 @@ To distinguish search results whose tiddlers have specific tags, enter a TiddlyW
 tiddlers; a publication with any of their titles as a tag gets a highlighted TiddlyWiki icon.
 The setting is empty by default. Refresh the Scholar page after changing it or its filter results.
 This highlight applies to search and citation results, not author profile publication lists.
+
+### openalex.org
+
+On the works search page, results with a DOI matching a TiddlyWiki `bibtex-entry` display
+an icon linking to that tiddler. Results added or updated as you search are also supported.
 
 ## Send image to TiddlyWiki
 

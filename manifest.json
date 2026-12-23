@@ -76,6 +76,7 @@
         "scripts/context_menu.js",
         "scripts/utils.js",
         "scripts/scholar.js",
+        "scripts/openalex.js",
         "scripts/content.js",
         "scripts/publisher.js",
         "scripts/banner.js",

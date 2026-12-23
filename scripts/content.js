@@ -53,6 +53,11 @@ async function main() {
             await scholar.execute();
         });
 
+    } else if (window.location.hostname === "openalex.org" && window.location.pathname === "/works") {
+        onPageLoad(async () => {
+            const openalex = await OpenAlex(options);
+            await openalex.execute();
+        });
     } else if (href.includes("scopus.com")) {
         onPageLoad(async () => {
             const scopus = await Scopus(options);
