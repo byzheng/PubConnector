@@ -9,10 +9,16 @@ const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
 function result(doi) {
+    const classes = new Set();
     const item = {
         doi,
         isConnected: true,
         icons: [],
+        classes,
+        classList: {
+            add: name => classes.add(name),
+            remove: name => classes.delete(name)
+        },
         querySelector(selector) {
             if (selector === ".result-doi-link") return this.doi ? { textContent: this.doi } : null;
             if (selector === ".result-title-wrap") return this;
@@ -44,7 +50,10 @@ async function setup(items, lookup) {
         dynamicLoadScript: async () => ({ Tiddlywiki: () => ({
             getTiddlerByDOI: doi => { calls.push(doi); return lookup(doi); }
         }) }),
-        Icon: () => ({ openTwItem: (title, target, size) => ({ title, size }) }),
+        Icon: () => ({ openTwItem: (title, target, size) => {
+            const classes = new Set();
+            return { title, size, classes, classList: { add: name => classes.add(name) } };
+        } }),
         console: { error: (...args) => errors.push(args) }
     };
     vm.runInNewContext(read("scripts/openalex.js"), context);
@@ -65,8 +74,12 @@ test("OpenAlex adds icons only for DOI matches and handles dynamic results", asy
     assert.equal(harness.observed.options.subtree, true);
     assert.equal(matched.icons[0].title, "Title 10.1016/j.fcr.2020.107896");
     assert.equal(matched.icons[0].size, "tw-svg-small");
+    assert.equal(matched.classes.has("tw-openalex-match"), true);
+    assert.equal(matched.icons[0].classes.has("tw-openalex-icon"), true);
     assert.equal(unmatched.icons.length, 0);
+    assert.equal(unmatched.classes.has("tw-openalex-match"), false);
     assert.equal(noDoi.icons.length, 0);
+    assert.equal(noDoi.classes.has("tw-openalex-match"), false);
 
     harness.notify();
     assert.equal(matched.icons.length, 1);
@@ -85,6 +98,7 @@ test("OpenAlex adds icons only for DOI matches and handles dynamic results", asy
     matched.doi = "";
     harness.notify();
     assert.equal(matched.icons.length, 0);
+    assert.equal(matched.classes.has("tw-openalex-match"), false);
 });
 
 test("OpenAlex ignores stale lookups and reports failed lookups", async () => {
@@ -105,6 +119,7 @@ test("OpenAlex ignores stale lookups and reports failed lookups", async () => {
     harness.notify();
     await flush();
     assert.equal(item.icons.length, 0);
+    assert.equal(item.classes.has("tw-openalex-match"), false);
     assert.equal(harness.errors.length, 1);
 });
 

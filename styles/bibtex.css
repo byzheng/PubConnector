@@ -451,6 +451,19 @@
   height: 24px;
 }
 
+.result-content.tw-openalex-match {
+  position: relative;
+  background: #e6e6e666;
+  box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
+  padding: 0.2em 40px 0.2em 0.4em;
+}
+
+.result-content.tw-openalex-match .tw-openalex-icon {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+
 .tw-scholar-control.tw-scholar-has-default-tags {
   padding-right: 18px;
   padding-bottom: 18px;

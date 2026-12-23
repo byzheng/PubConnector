@@ -169,7 +169,8 @@ This highlight applies to search and citation results, not author profile public
 ### openalex.org
 
 On the works search page, results with a DOI matching a TiddlyWiki `bibtex-entry` display
-an icon linking to that tiddler. Results added or updated as you search are also supported.
+a highlighted result and an icon in the bottom-right corner linking to that tiddler. Results
+added or updated as you search are also supported.
 
 ## Send image to TiddlyWiki
 

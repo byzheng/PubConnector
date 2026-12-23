@@ -4,13 +4,14 @@ async function OpenAlex(options) {
     const processed = new WeakMap();
 
     function addIcon(item, state) {
-        const target = item.querySelector(".result-title-wrap") || item;
         state.icon = Icon(options).openTwItem(state.tiddler.title, undefined, "tw-svg-small");
-        target.appendChild(state.icon);
+        state.icon.classList.add("tw-openalex-icon");
+        item.classList.add("tw-openalex-match");
+        item.appendChild(state.icon);
     }
 
     function processItems() {
-        const items = document.querySelectorAll(".results-container .result-content");
+        const items = document.querySelectorAll(".results-container .result-item");
         for (const item of items) {
             const doiLink = item.querySelector(".result-doi-link");
             const doi = doiLink ? doiLink.textContent.trim() : "";
@@ -23,6 +24,9 @@ async function OpenAlex(options) {
             }
             if (previous && previous.icon) {
                 previous.icon.remove();
+            }
+            if (previous) {
+                item.classList.remove("tw-openalex-match");
             }
             if (!doi) {
                 processed.delete(item);
